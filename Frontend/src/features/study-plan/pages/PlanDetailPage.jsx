@@ -187,8 +187,8 @@ export default function PlanDetailPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 sm:p-7">
-        <div className="mx-auto max-w-4xl animate-pulse space-y-4">
+      <div className="w-full min-w-0 rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 sm:p-7">
+        <div className="w-full animate-pulse space-y-4">
           <div className="h-8 w-64 rounded bg-[#E2E8F0]" />
           <div className="h-40 rounded-2xl bg-white border border-[#E2E8F0]" />
           <div className="h-64 rounded-2xl bg-white border border-[#E2E8F0]" />
@@ -198,7 +198,7 @@ export default function PlanDetailPage() {
   }
   if (error || !plan) {
     return (
-      <div className="mx-auto max-w-5xl rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 sm:p-7">
+      <div className="w-full min-w-0 rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 sm:p-7">
         <Card className="mx-auto max-w-lg p-8 text-center">
           <p className="text-red-600">{error || t("studyPlan.detail.notFound")}</p>
           <Link to="/dashboard/study-plans" className="mt-3 inline-block">
@@ -210,7 +210,7 @@ export default function PlanDetailPage() {
   }
 
   return (
-    <motion.div {...PAGE_ENTER} className="mx-auto max-w-5xl rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 text-[#1E293B] sm:p-7">
+    <motion.div {...PAGE_ENTER} className="w-full min-w-0 rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 text-[#1E293B] sm:p-7">
       {/* header */}
       <header className="anim-fade-up mb-5 flex flex-wrap items-center gap-4">
         <ProgressRing percent={plan.progress?.percent ?? 0} size={84} stroke={8} />
@@ -219,7 +219,7 @@ export default function PlanDetailPage() {
             <input
               value={plan.title}
               onChange={(e) => sp.renamePlan(e.target.value)}
-              className="w-full max-w-md rounded-lg bg-transparent px-1 text-xl font-bold text-[#1E293B] focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] sm:text-2xl"
+              className="min-w-[200px] flex-1 sm:max-w-xl rounded-lg bg-transparent px-1 text-xl font-bold text-[#1E293B] focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] sm:text-2xl"
               aria-label={t("studyPlan.detail.titleLabel")}
             />
             <Badge tone="indigo">{LANGUAGES.find((l) => l.value === plan.language)?.label || plan.language}</Badge>
@@ -297,34 +297,87 @@ export default function PlanDetailPage() {
           <motion.div
             key="tab-plan"
             {...TAB_PANEL}
-            className="space-y-4"
+            className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12"
           >
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-              <SortableContext items={plan.topics.map((t) => t.id)} strategy={verticalListSortingStrategy}>
-                {plan.topics.map((topic, i) => (
-                  <TopicCard
-                    key={topic.id}
-                    topic={topic}
-                    index={i}
-                    total={plan.topics.length}
-                    plan={plan}
-                    onToggleTask={sp.toggleTask}
-                    onUpdateTopic={sp.updateTopic}
-                    onAddTask={sp.addTask}
-                    onRemoveTask={sp.removeTask}
-                    onRemoveTopic={sp.removeTopic}
-                    onReorderTasks={sp.reorderTasks}
-                    onMoveTopic={(from, to) => sp.reorderTopics(from, to)}
-                    onQuiz={(tp) => startQuiz(tp, "practice")}
-                    onNotes={openNotes}
-                    onRemedial={openRemedial}
-                  />
-                ))}
-              </SortableContext>
-            </DndContext>
-            <Button variant="secondary" onClick={sp.addTopic}>
-              + {t("studyPlan.detail.addTopic")}
-            </Button>
+            <div className="min-w-0 space-y-4 xl:col-span-8">
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+                <SortableContext items={plan.topics.map((t) => t.id)} strategy={verticalListSortingStrategy}>
+                  {plan.topics.map((topic, i) => (
+                    <TopicCard
+                      key={topic.id}
+                      topic={topic}
+                      index={i}
+                      total={plan.topics.length}
+                      plan={plan}
+                      onToggleTask={sp.toggleTask}
+                      onUpdateTopic={sp.updateTopic}
+                      onAddTask={sp.addTask}
+                      onRemoveTask={sp.removeTask}
+                      onRemoveTopic={sp.removeTopic}
+                      onReorderTasks={sp.reorderTasks}
+                      onMoveTopic={(from, to) => sp.reorderTopics(from, to)}
+                      onQuiz={(tp) => startQuiz(tp, "practice")}
+                      onNotes={openNotes}
+                      onRemedial={openRemedial}
+                    />
+                  ))}
+                </SortableContext>
+              </DndContext>
+              <Button variant="secondary" onClick={sp.addTopic}>
+                + {t("studyPlan.detail.addTopic")}
+              </Button>
+            </div>
+
+            <aside className="min-w-0 space-y-4 xl:col-span-4">
+              <StreakCard gamification={gamification} />
+
+              <Card className="p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-semibold text-[#1E293B]">{t("studyPlan.schedule.today")}</h3>
+                  <button
+                    type="button"
+                    onClick={() => setTab("schedule")}
+                    className="text-xs font-semibold text-[#0F766E] hover:underline"
+                  >
+                    {t("studyPlan.tabs.schedule")} →
+                  </button>
+                </div>
+                {(schedule?.today || []).length === 0 ? (
+                  <p className="text-sm text-[#64748B]">{t("studyPlan.schedule.nothingToday")}</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {(schedule?.today || []).slice(0, 5).map((item) => (
+                      <li key={item.task_id} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs sm:text-sm text-[#1E293B]">
+                        <p className="font-medium truncate">{item.topic}</p>
+                        <p className="text-xs text-[#64748B] truncate">
+                          {item.task} · {item.est_minutes} min
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+
+              <Card className="p-4 space-y-3">
+                <h3 className="font-semibold text-[#1E293B]">{t("studyPlan.insights.mastery")}</h3>
+                <div className="flex flex-wrap gap-2">
+                  {plan.topics.map((tp) => (
+                    <div key={tp.id} className="flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5">
+                      <span className="max-w-36 truncate text-xs font-medium text-[#1E293B]">{tp.title}</span>
+                      <MasteryBadge level={tp.mastery} />
+                    </div>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1 border-t border-[#E2E8F0]">
+                  <Button size="sm" variant="secondary" onClick={() => exportFile("pdf")}>
+                    <Download className="h-3.5 w-3.5" /> PDF
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => exportFile("ics")}>
+                    <Download className="h-3.5 w-3.5" /> iCal
+                  </Button>
+                </div>
+              </Card>
+            </aside>
           </motion.div>
         )}
 
@@ -472,19 +525,21 @@ function QuizzesPanel({ plan, attempts, onStart, planId }) {
         </p>
       </Card>
 
-      {plan.topics.map((topic) => (
-        <Card key={topic.id} className="flex flex-wrap items-center gap-3 p-4">
-          <div className="min-w-0 flex-1">
-            <p className="font-medium text-[#1E293B]">{topic.title}</p>
-            <div className="mt-1">
-              <MasteryBadge level={topic.mastery} />
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {plan.topics.map((topic) => (
+          <Card key={topic.id} className="flex flex-wrap items-center gap-3 p-4">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium text-[#1E293B] truncate">{topic.title}</p>
+              <div className="mt-1">
+                <MasteryBadge level={topic.mastery} />
+              </div>
             </div>
-          </div>
-          <Button size="sm" variant="secondary" onClick={() => onStart(topic, mode)}>
-            {t("studyPlan.quizzes.startTopic")}
-          </Button>
-        </Card>
-      ))}
+            <Button size="sm" variant="secondary" onClick={() => onStart(topic, mode)}>
+              {t("studyPlan.quizzes.startTopic")}
+            </Button>
+          </Card>
+        ))}
+      </div>
 
       {attempts.length > 0 && (
         <Card className="p-4">
@@ -566,58 +621,60 @@ function FlashcardsPanel({ plan, planId }) {
         </div>
       </Card>
 
-      {cards.length > 0 && (
-        <Card className="mx-auto max-w-xl p-6 text-center">
-          <button
-            type="button"
-            onClick={() => setFlipped((f) => !f)}
-            className="min-h-40 w-full rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 text-[#1E293B] transition-all duration-200 hover:border-[#0F766E] hover:bg-[#F0FDFA]/60 active:scale-[0.99]"
-            aria-label={t("studyPlan.flashcards.flip")}
-          >
-            <p className="font-medium text-[#1E293B]">{cards[current]?.front}</p>
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        {cards.length > 0 && (
+          <Card className="w-full p-6 text-center lg:col-span-7">
+            <button
+              type="button"
+              onClick={() => setFlipped((f) => !f)}
+              className="min-h-48 w-full rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 text-[#1E293B] transition-all duration-200 hover:border-[#0F766E] hover:bg-[#F0FDFA]/60 active:scale-[0.99]"
+              aria-label={t("studyPlan.flashcards.flip")}
+            >
+              <p className="text-base font-medium text-[#1E293B]">{cards[current]?.front}</p>
+              <AnimatePresence>
+                {flipped && (
+                  <motion.p
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2, ease: EASE_OUT }}
+                    className="mt-3 border-t border-[#E2E8F0] pt-3 text-sm text-[#64748B]"
+                  >
+                    {cards[current]?.back}
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </button>
             <AnimatePresence>
               {flipped && (
-                <motion.p
+                <motion.div
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.2, ease: EASE_OUT }}
-                  className="mt-3 border-t border-[#E2E8F0] pt-3 text-sm text-[#64748B]"
+                  className="mt-4 flex flex-wrap justify-center gap-2"
                 >
-                  {cards[current]?.back}
-                </motion.p>
+                  {SM2_QUALITIES.map((q) => (
+                    <Button key={q.value} size="sm" variant={q.value >= 4 ? "primary" : "secondary"} onClick={() => review(q.value)}>
+                      {t(`studyPlan.flashcards.${q.label.toLowerCase()}`, { defaultValue: q.label })}
+                    </Button>
+                  ))}
+                </motion.div>
               )}
             </AnimatePresence>
-          </button>
-          <AnimatePresence>
-            {flipped && (
-              <motion.div
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2, ease: EASE_OUT }}
-                className="mt-4 flex justify-center gap-2"
-              >
-                {SM2_QUALITIES.map((q) => (
-                  <Button key={q.value} size="sm" variant={q.value >= 4 ? "primary" : "secondary"} onClick={() => review(q.value)}>
-                    {t(`studyPlan.flashcards.${q.label.toLowerCase()}`, { defaultValue: q.label })}
-                  </Button>
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </Card>
-      )}
-
-      <div className="stagger grid gap-2 sm:grid-cols-2">
-        {plan.topics.map((topic) => (
-          <Card key={topic.id} className="flex items-center justify-between p-3">
-            <span className="truncate text-sm font-medium">{topic.title}</span>
-            <Button size="sm" variant="secondary" disabled={loading} onClick={() => generate(topic)}>
-              {t("studyPlan.flashcards.generate")}
-            </Button>
           </Card>
-        ))}
+        )}
+
+        <div className={`stagger grid gap-2.5 sm:grid-cols-2 ${cards.length > 0 ? "lg:col-span-5 lg:grid-cols-1" : "lg:col-span-12 md:grid-cols-2 xl:grid-cols-3"}`}>
+          {plan.topics.map((topic) => (
+            <Card key={topic.id} className="flex items-center justify-between gap-2 p-3.5">
+              <span className="min-w-0 truncate text-sm font-medium">{topic.title}</span>
+              <Button size="sm" variant="secondary" disabled={loading} onClick={() => generate(topic)}>
+                {t("studyPlan.flashcards.generate")}
+              </Button>
+            </Card>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -636,66 +693,73 @@ function InsightsPanel({ plan, planId, gamification, attempts, onExport }) {
   const lastResult = attempts[0];
 
   return (
-    <div className="stagger space-y-4">
-      <StreakCard gamification={gamification} />
+    <div className="stagger grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+      <div className="min-w-0 space-y-4 lg:col-span-8">
+        <StreakCard gamification={gamification} />
 
-      <Card className="p-4">
-        <h3 className="mb-3 font-semibold text-[#1E293B]">{t("studyPlan.insights.mastery")}</h3>
-        <div className="flex flex-wrap gap-2">
-          {plan.topics.map((tp) => (
-            <div key={tp.id} className="flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
-              <span className="max-w-40 truncate text-sm text-[#1E293B]">{tp.title}</span>
-              <MasteryBadge level={tp.mastery} />
-            </div>
-          ))}
-        </div>
-      </Card>
-
-      {lastResult && (
         <Card className="p-4">
-          <h3 className="mb-2 font-semibold text-[#1E293B]">{t("studyPlan.insights.lastQuiz")}</h3>
-          <p className="text-sm text-[#64748B]">
-            {Math.round((lastResult.accuracy || 0) * 100)}% · {lastResult.total_questions} {t("studyPlan.insights.questions")}
-          </p>
-          <Link to={`/dashboard/study-plans/${planId}/mistakes`} className="mt-2 inline-block">
-            <Button size="sm" variant="secondary">{t("studyPlan.insights.reviewMistakes")}</Button>
-          </Link>
+          <h3 className="mb-3 font-semibold text-[#1E293B]">{t("studyPlan.insights.mastery")}</h3>
+          <div className="flex flex-wrap gap-2">
+            {plan.topics.map((tp) => (
+              <div key={tp.id} className="flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
+                <span className="max-w-52 truncate text-sm text-[#1E293B]">{tp.title}</span>
+                <MasteryBadge level={tp.mastery} />
+              </div>
+            ))}
+          </div>
         </Card>
-      )}
-
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="secondary" onClick={() => onExport("pdf")}>
-          <Download className="h-3.5 w-3.5" /> PDF
-        </Button>
-        <Button size="sm" variant="secondary" onClick={() => onExport("ics")}>
-          <Download className="h-3.5 w-3.5" /> iCal
-        </Button>
       </div>
 
-      {STUDY_PLAN_FLAGS.planVersions && versions.length > 1 && (
-        <Card className="p-4">
-          <h3 className="mb-2 font-semibold text-[#1E293B]">{t("studyPlan.insights.versions")}</h3>
-          <ul className="space-y-1 text-sm">
-            {versions.slice(0, 5).map((v) => (
-              <li key={v.version} className="flex items-center gap-3 text-[#1E293B]">
-                <span className="font-medium">v{v.version}</span>
-                <span className="text-[#64748B]">{v.title}</span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={async () => {
-                    await studyPlanApi.restoreVersion(planId, v.version);
-                    toast.success(t("studyPlan.insights.restored"));
-                    window.location.reload();
-                  }}
-                >
-                  {t("studyPlan.insights.restore")}
-                </Button>
-              </li>
-            ))}
-          </ul>
+      <div className="min-w-0 space-y-4 lg:col-span-4">
+        {lastResult && (
+          <Card className="p-4">
+            <h3 className="mb-2 font-semibold text-[#1E293B]">{t("studyPlan.insights.lastQuiz")}</h3>
+            <p className="text-sm text-[#64748B]">
+              {Math.round((lastResult.accuracy || 0) * 100)}% · {lastResult.total_questions} {t("studyPlan.insights.questions")}
+            </p>
+            <Link to={`/dashboard/study-plans/${planId}/mistakes`} className="mt-2 inline-block">
+              <Button size="sm" variant="secondary">{t("studyPlan.insights.reviewMistakes")}</Button>
+            </Link>
+          </Card>
+        )}
+
+        <Card className="p-4 space-y-2.5">
+          <h3 className="font-semibold text-[#1E293B]">{t("studyPlan.export.title", { defaultValue: "Export Plan" })}</h3>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" onClick={() => onExport("pdf")}>
+              <Download className="h-3.5 w-3.5" /> PDF
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => onExport("ics")}>
+              <Download className="h-3.5 w-3.5" /> iCal
+            </Button>
+          </div>
         </Card>
-      )}
+
+        {STUDY_PLAN_FLAGS.planVersions && versions.length > 1 && (
+          <Card className="p-4">
+            <h3 className="mb-2 font-semibold text-[#1E293B]">{t("studyPlan.insights.versions")}</h3>
+            <ul className="space-y-1 text-sm">
+              {versions.slice(0, 5).map((v) => (
+                <li key={v.version} className="flex items-center gap-3 text-[#1E293B]">
+                  <span className="font-medium">v{v.version}</span>
+                  <span className="min-w-0 flex-1 truncate text-[#64748B]">{v.title}</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={async () => {
+                      await studyPlanApi.restoreVersion(planId, v.version);
+                      toast.success(t("studyPlan.insights.restored"));
+                      window.location.reload();
+                    }}
+                  >
+                    {t("studyPlan.insights.restore")}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+      </div>
     </div>
   );
 }

@@ -108,14 +108,14 @@ export default function CreatePlanWizard() {
   };
 
   return (
-    <motion.div {...PAGE_ENTER} className="mx-auto max-w-5xl rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 text-[#1E293B] sm:p-7">
+    <motion.div {...PAGE_ENTER} className="w-full min-w-0 rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 text-[#1E293B] sm:p-7">
       <h1 className="anim-fade-up mb-1 flex items-center gap-2 text-2xl font-bold text-[#1E293B]">
         <Sparkles className="anim-sparkle h-6 w-6 text-[#0F766E]" /> {t("studyPlan.wizard.title")}
       </h1>
       <p className="anim-fade-up mb-6 text-sm text-[#64748B]" style={{ "--d": "80ms" }}>{t("studyPlan.wizard.subtitle")}</p>
 
       {/* stepper */}
-      <ol className="anim-fade-up mb-6 flex items-center gap-2" style={{ "--d": "140ms" }}>
+      <ol className="anim-fade-up mb-6 flex flex-wrap items-center gap-2" style={{ "--d": "140ms" }}>
         {STEPS.map((s, i) => (
           <li key={s} className="flex items-center gap-2">
             <span
@@ -137,8 +137,8 @@ export default function CreatePlanWizard() {
         ))}
       </ol>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
-        <div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+        <div className={step < 2 ? "lg:col-span-8 xl:col-span-9 min-w-0" : "lg:col-span-12 min-w-0"}>
           <AnimatePresence mode="wait" custom={dir}>
             {step === 0 && (
               <motion.div
@@ -219,7 +219,7 @@ export default function CreatePlanWizard() {
 
         {/* live preview */}
         {step < 2 && (
-          <Card className="anim-slide-in-right h-fit p-4" style={{ "--d": "200ms" }}>
+          <Card className="anim-slide-in-right h-fit p-5 lg:col-span-4 xl:col-span-3" style={{ "--d": "200ms" }}>
             <h3 className="text-sm font-semibold text-[#1E293B]">{t("studyPlan.wizard.preview")}</h3>
             <dl className="mt-3 space-y-2 text-sm">
               <div className="flex justify-between">

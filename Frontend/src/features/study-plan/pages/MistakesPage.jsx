@@ -51,8 +51,8 @@ export default function MistakesPage() {
   };
 
   return (
-    <motion.div {...PAGE_ENTER} className="mx-auto max-w-3xl rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 text-[#1E293B] sm:p-7">
-      <div className="anim-fade-up mb-4 flex items-center justify-between">
+    <motion.div {...PAGE_ENTER} className="w-full min-w-0 rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 text-[#1E293B] sm:p-7">
+      <div className="anim-fade-up mb-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold text-[#1E293B]">{t("studyPlan.mistakes.title")}</h1>
         <div className="flex gap-2">
           <Link to={`/dashboard/study-plans/${planId}`}>
@@ -78,7 +78,7 @@ export default function MistakesPage() {
           variants={STAGGER_CONTAINER}
           initial="hidden"
           animate="visible"
-          className="space-y-3"
+          className="grid grid-cols-1 gap-4 lg:grid-cols-2"
         >
           {wrong.map((m, i) => (
             <motion.div key={i} variants={STAGGER_ITEM}>

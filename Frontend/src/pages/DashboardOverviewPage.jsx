@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Plus,
   Sparkles,
+  Video,
 } from "lucide-react";
 import { dashboardApi } from "../lib/api";
 import { studyPlanApi } from "../features/study-plan/api/studyPlanApi";
@@ -151,6 +152,13 @@ export function DashboardOverviewPage() {
             >
               <BookOpenCheck className="w-5 h-5" />
               Create Study Plan
+            </Link>
+            <Link
+              to="/dashboard/create-video"
+              className="btn-smooth inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-teal-950/40 hover:bg-teal-950/60 border border-white/25 text-white font-semibold text-sm"
+            >
+              <Video className="w-5 h-5" />
+              Create AI Video
             </Link>
             <Link
               to="/dashboard/chat"

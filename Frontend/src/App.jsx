@@ -13,6 +13,7 @@ import { VerifyOtpPage } from "./pages/VerifyOtpPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { DashboardOverviewPage } from "./pages/DashboardOverviewPage";
 import { ChatbotPage } from "./pages/ChatbotPage";
+import { CreateVideoPage } from "./pages/CreateVideoPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { studyPlanRoutes } from "./features/study-plan";
 import { EASE_OUT } from "./lib/motion";
@@ -75,6 +76,8 @@ function AnimatedRoutes() {
             <Route index element={<DashboardOverviewPage />} />
             <Route path="chat" element={<ChatbotPage />} />
             <Route path="chatbot" element={<ChatbotPage />} />
+            <Route path="create-video" element={<CreateVideoPage />} />
+            <Route path="videos" element={<CreateVideoPage />} />
             <Route path="settings" element={<SettingsPage />} />
             {studyPlanRoutes.map((route) => (
               <Route key={route.path} path={route.path} element={route.element} />

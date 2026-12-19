@@ -37,8 +37,8 @@ export default function QuizPage() {
 
   if (booting) {
     return (
-      <div className="mx-auto max-w-3xl rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 sm:p-7">
-        <div className="mx-auto max-w-2xl animate-pulse space-y-4">
+      <div className="w-full min-w-0 rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 sm:p-7">
+        <div className="w-full animate-pulse space-y-4">
           <div className="shimmer h-40 rounded-2xl border border-[#E2E8F0] bg-white" />
           <div className="shimmer h-64 rounded-2xl border border-[#E2E8F0] bg-white" />
         </div>
@@ -47,7 +47,7 @@ export default function QuizPage() {
   }
   if (loadError) {
     return (
-      <div className="mx-auto max-w-3xl rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 sm:p-7">
+      <div className="w-full min-w-0 rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 sm:p-7">
         <Card className="mx-auto max-w-lg p-8 text-center">
           <p className="text-red-600">{loadError}</p>
         </Card>
@@ -56,7 +56,7 @@ export default function QuizPage() {
   }
   if (attempt?.status === "submitted" && attempt.results) {
     return (
-      <div className="mx-auto max-w-3xl rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 sm:p-7">
+      <div className="w-full min-w-0 rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 sm:p-7">
         <QuizResults
           result={{
             results: attempt.results,
@@ -71,7 +71,7 @@ export default function QuizPage() {
     );
   }
   return (
-    <div className="mx-auto max-w-3xl rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 sm:p-7">
+    <div className="w-full min-w-0 rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 sm:p-7">
       <QuizRunner
         attempt={attempt}
 
@@ -149,7 +149,7 @@ function QuizRunner({ attempt, onBack }) {
   }
 
   return (
-    <motion.div {...PAGE_ENTER} className="mx-auto max-w-2xl">
+    <motion.div {...PAGE_ENTER} className="w-full min-w-0">
       <div className="mb-4 flex items-center justify-between">
         <Button size="sm" variant="ghost" onClick={onBack}>
           <ArrowLeft className="h-4 w-4" /> {t("common.back", { defaultValue: "Back" })}
@@ -202,7 +202,7 @@ export function QuizResults({ result, onBack }) {
       variants={STAGGER_CONTAINER}
       initial="hidden"
       animate="visible"
-      className="mx-auto max-w-3xl space-y-4"
+      className="w-full min-w-0 space-y-5"
     >
       <motion.div variants={STAGGER_ITEM}>
       <Card className="p-6 text-center">
@@ -233,7 +233,7 @@ export function QuizResults({ result, onBack }) {
         <ResultCharts perTopic={r.per_topic || {}} results={results} />
       </motion.div>
 
-      <motion.div variants={STAGGER_ITEM} className="stagger space-y-2">
+      <motion.div variants={STAGGER_ITEM} className="stagger grid grid-cols-1 gap-3 lg:grid-cols-2">
         {results.map((res, i) => (
           <Card
             key={i}

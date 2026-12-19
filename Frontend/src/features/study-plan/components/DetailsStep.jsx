@@ -46,7 +46,7 @@ export function DetailsStep({ value, onChange }) {
         </Field>
 
         <Field label={t("studyPlan.details.dailyTime")}>
-          <div className="flex gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1">
+          <div className="flex flex-wrap gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1">
             {DAILY_MINUTES_OPTIONS.map((m) => (
               <button
                 key={m}

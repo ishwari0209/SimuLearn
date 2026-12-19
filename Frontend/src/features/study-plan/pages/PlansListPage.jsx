@@ -64,7 +64,7 @@ export default function PlansListPage() {
   };
 
   return (
-    <motion.div {...PAGE_ENTER} className="mx-auto max-w-5xl rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 text-[#1E293B] sm:p-7">
+    <motion.div {...PAGE_ENTER} className="w-full min-w-0 rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 text-[#1E293B] sm:p-7">
       <div className="anim-fade-up mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-[#1E293B]">{t("studyPlan.list.title")}</h1>
@@ -88,7 +88,7 @@ export default function PlansListPage() {
             aria-label={t("studyPlan.list.search")}
           />
         </div>
-        <div className="flex gap-1 rounded-xl border border-[#E2E8F0] bg-white p-1">
+        <div className="flex flex-wrap gap-1 rounded-xl border border-[#E2E8F0] bg-white p-1">
           {["", ...PLAN_STATUSES].map((s) => (
             <button
               key={s || "all"}
@@ -106,7 +106,7 @@ export default function PlansListPage() {
       </div>
 
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {[0, 1, 2, 3, 4, 5].map((i) => <SkeletonCard key={i} />)}
         </div>
       ) : error ? (
@@ -129,7 +129,7 @@ export default function PlansListPage() {
           variants={STAGGER_CONTAINER}
           initial="hidden"
           animate="visible"
-          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
         >
           {plans.map((p) => (
             <motion.div key={p.id} variants={STAGGER_ITEM}>

@@ -29,6 +29,12 @@ class Settings:
     resend_from_email: str = ""
     resend_from_name: str = "SimuLearn"
     otp_hash_secret: str = ""
+    scrimba_api_key: str = ""
+    scrimba_base_url: str = "https://scrimba.com/api/v1"
+    heygen_api_key: str = ""
+    heygen_base_url: str = "https://api.heygen.com"
+    liveavatar_api_key: str = ""
+    liveavatar_base_url: str = "https://api.liveavatar.com"
 
 
 def _clean_env(name: str, default: str = "") -> str:
@@ -64,4 +70,10 @@ def get_settings() -> Settings:
         resend_from_email=_clean_env("RESEND_FROM_EMAIL"),
         resend_from_name=_clean_env("RESEND_FROM_NAME", "SimuLearn") or "SimuLearn",
         otp_hash_secret=_clean_env("OTP_HASH_SECRET") or demo_secret,
+        scrimba_api_key=_clean_env("SCRIMBA_API_KEY"),
+        scrimba_base_url=(_clean_env("SCRIMBA_BASE_URL", "https://scrimba.com/api/v1") or "https://scrimba.com/api/v1").rstrip("/"),
+        heygen_api_key=_clean_env("HEYGEN_API_KEY"),
+        heygen_base_url=(_clean_env("HEYGEN_BASE_URL", "https://api.heygen.com") or "https://api.heygen.com").rstrip("/"),
+        liveavatar_api_key=_clean_env("LIVEAVATAR_API_KEY"),
+        liveavatar_base_url=(_clean_env("LIVEAVATAR_BASE_URL", "https://api.liveavatar.com") or "https://api.liveavatar.com").rstrip("/"),
     )

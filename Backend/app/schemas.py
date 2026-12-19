@@ -211,3 +211,175 @@ class ContactResponse(BaseModel):
     id: str
     status: str
     message: str
+
+
+class VideoCreateRequest(BaseModel):
+    topic: str = Field(..., min_length=3, max_length=500)
+    video_type: Literal["animated", "ai_generated"] = "animated"
+    difficulty: Literal["beginner", "intermediate", "advanced"] = "beginner"
+    language: str = Field(default="en", min_length=2, max_length=15)
+    duration: Literal["short", "medium", "long"] = "medium"
+    aspect_mode: Literal["landscape", "portrait", "square"] = "landscape"
+    notes: Optional[str] = Field(default=None, max_length=1000)
+
+    @field_validator("topic")
+    @classmethod
+    def check_topic(cls, v: str) -> str:
+        cleaned = v.strip()
+        if len(cleaned) < 3:
+            raise ValueError("Please enter a topic of at least 3 characters.")
+        return cleaned
+
+    @field_validator("language")
+    @classmethod
+    def check_language(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            return "en"
+        return cleaned
+
+
+class VideoItemResponse(BaseModel):
+    id: str
+    user_uid: str
+    topic: str
+    title: str
+    video_type: Literal["animated", "ai_generated"]
+    provider: str
+    difficulty: str
+    language: str
+    duration: str
+    aspect_mode: str
+    status: Literal["generating", "ready", "failed"]
+    scrimba_id: Optional[str] = None
+    url: Optional[str] = None
+    embed_url: Optional[str] = None
+    video_url: Optional[str] = None
+    description: Optional[str] = None
+    duration_ms: int = 0
+    error_message: Optional[str] = None
+    created_at: str
+    updated_at: str
+    finished_at: Optional[str] = None
+
+
+class VideoTranscriptResponse(BaseModel):
+    video_id: str
+    entries: list[dict]
+
+
+class TeacherLessonCreateRequest(BaseModel):
+    topic: str = Field(..., min_length=3, max_length=500)
+    instructions: Optional[str] = Field(default=None, max_length=1000)
+    difficulty: Literal["beginner", "intermediate", "advanced"] = "beginner"
+    language: str = Field(default="en", min_length=2, max_length=15)
+    duration: Literal["short", "medium", "long"] = "medium"
+    avatar_id: str = Field(default="e0e84faea390465896db75a83be45085", min_length=2, max_length=120)
+    avatar_name: str = Field(default="Annie", min_length=2, max_length=80)
+    avatar_gender: Optional[str] = Field(default="", max_length=20)
+    avatar_voice_id: Optional[str] = Field(default=None, max_length=120)
+    avatar_preview_image: Optional[str] = Field(default=None, max_length=500)
+    avatar_preview_video: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("topic")
+    @classmethod
+    def check_teacher_topic(cls, v: str) -> str:
+        cleaned = v.strip()
+        if len(cleaned) < 3:
+            raise ValueError("Please enter a topic of at least 3 characters.")
+        return cleaned
+
+
+class TeacherSegmentOut(BaseModel):
+    index: int
+    title: str
+    spoken_script: str
+    subtitles: str
+    diagram_title: str = ""
+    diagram_type: str = "flow"
+    diagram_steps: list[str] = []
+    diagram_code: str = ""
+    definition: str = ""
+    formula: str = ""
+    worked_example: str = ""
+    key_notes: list[str] = []
+
+
+class TeacherQAEntry(BaseModel):
+    id: str
+    segment_index: int
+    question: str
+    answer: str
+    resume_line: str = ""
+    diagram_note: str = ""
+    created_at: str
+
+
+class TeacherSessionResponse(BaseModel):
+    id: str
+    user_uid: str
+    topic: str
+    title: str
+    overview: str
+    key_terms: list[str] = []
+    difficulty: str
+    language: str
+    duration: str
+    avatar_id: str
+    avatar_name: str
+    avatar_gender: str = ""
+    avatar_voice_id: str = ""
+    avatar_preview_image: str = ""
+    avatar_preview_video: str = ""
+    status: Literal["ready", "in_progress", "paused", "completed"] = "ready"
+    current_segment_index: int = 0
+    segments: list[TeacherSegmentOut]
+    qa_history: list[TeacherQAEntry] = []
+    rendered_video_id: Optional[str] = None
+    rendered_video_status: Optional[str] = None
+    rendered_video_url: Optional[str] = None
+    rendered_video_error: Optional[str] = None
+    created_at: str
+    updated_at: str
+
+
+class TeacherProgressUpdate(BaseModel):
+    current_segment_index: int = Field(..., ge=0)
+    status: Literal["ready", "in_progress", "paused", "completed"] = "in_progress"
+
+
+class TeacherAskRequest(BaseModel):
+    question: str = Field(..., min_length=2, max_length=1500)
+    current_segment_index: int = Field(default=0, ge=0)
+
+
+class TeacherAskResponse(BaseModel):
+    entry: TeacherQAEntry
+    qa_history: list[TeacherQAEntry]
+
+
+class HeyGenSessionCreateRequest(BaseModel):
+    avatar_id: str = Field(default="Wayne_20240711", min_length=2, max_length=120)
+    quality: Literal["low", "medium", "high"] = "medium"
+    voice_id: Optional[str] = Field(default=None, max_length=120)
+    language: str = Field(default="en", min_length=2, max_length=15)
+
+
+class HeyGenStartRequest(BaseModel):
+    session_id: str = Field(..., min_length=3, max_length=200)
+    sdp: dict
+
+
+class HeyGenIceRequest(BaseModel):
+    session_id: str = Field(..., min_length=3, max_length=200)
+    candidate: dict
+
+
+class HeyGenSpeakRequest(BaseModel):
+    session_id: str = Field(..., min_length=3, max_length=200)
+    text: str = Field(..., min_length=1, max_length=4000)
+    task_type: Literal["repeat", "talk"] = "repeat"
+
+
+class HeyGenSessionActionRequest(BaseModel):
+    session_id: str = Field(..., min_length=3, max_length=200)

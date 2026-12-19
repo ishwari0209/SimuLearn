@@ -13,7 +13,7 @@ export function AnalysisProgress({ stage, status, error, onRetry }) {
   const failed = status === "failed";
 
   return (
-    <Card className="anim-scale-in mx-auto max-w-lg p-8 text-center">
+    <Card className="anim-scale-in w-full p-6 sm:p-8 text-center">
       {failed ? (
         <>
           <XCircle className="mx-auto mb-3 h-10 w-10 text-red-500" />
@@ -30,7 +30,7 @@ export function AnalysisProgress({ stage, status, error, onRetry }) {
           <p className="mt-1 text-sm text-[#64748B]">
             {t("studyPlan.progress.subtitle", { defaultValue: "This usually takes 20–60 seconds" })}
           </p>
-          <ol className="mt-6 space-y-2 text-left">
+          <ol className="mx-auto mt-6 max-w-xl space-y-2 text-left">
             {JOB_STAGES.map((s, i) => {
               const done = i < currentIdx || status === "succeeded";
               const active = i === currentIdx && !done;

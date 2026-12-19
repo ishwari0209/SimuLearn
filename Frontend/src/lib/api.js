@@ -77,3 +77,36 @@ export const chatApi = {
 export const contactApi = {
   submit: (payload) => apiClient.post("/contact", payload).then((r) => r.data),
 };
+
+export const videoApi = {
+  generate: (payload) => apiClient.post("/videos/generate", payload).then((r) => r.data),
+  list: () => apiClient.get("/videos").then((r) => r.data),
+  get: (videoId) => apiClient.get(`/videos/${videoId}`).then((r) => r.data),
+  getTranscript: (videoId) => apiClient.get(`/videos/${videoId}/transcript`).then((r) => r.data),
+  delete: (videoId) => apiClient.delete(`/videos/${videoId}`),
+};
+
+export const teacherApi = {
+  createLesson: (payload) => apiClient.post("/teacher/lessons", payload).then((r) => r.data),
+  listLessons: () => apiClient.get("/teacher/lessons").then((r) => r.data),
+  getLesson: (sessionId) => apiClient.get(`/teacher/lessons/${sessionId}`).then((r) => r.data),
+  updateProgress: (sessionId, payload) =>
+    apiClient.patch(`/teacher/lessons/${sessionId}/progress`, payload).then((r) => r.data),
+  askQuestion: (sessionId, payload) =>
+    apiClient.post(`/teacher/lessons/${sessionId}/ask`, payload).then((r) => r.data),
+  renderLessonVideo: (sessionId) =>
+    apiClient.post(`/teacher/lessons/${sessionId}/render-video`).then((r) => r.data),
+  getLessonVideoStatus: (sessionId) =>
+    apiClient.get(`/teacher/lessons/${sessionId}/video-status`).then((r) => r.data),
+  deleteLesson: (sessionId) => apiClient.delete(`/teacher/lessons/${sessionId}`),
+  getAvatarConfig: () => apiClient.get("/teacher/avatar/config").then((r) => r.data),
+  createAvatarSession: (payload) =>
+    apiClient.post("/teacher/avatar/session", payload).then((r) => r.data),
+  startAvatarSession: (payload) =>
+    apiClient.post("/teacher/avatar/start", payload).then((r) => r.data),
+  sendAvatarIce: (payload) => apiClient.post("/teacher/avatar/ice", payload).then((r) => r.data),
+  speakAvatar: (payload) => apiClient.post("/teacher/avatar/speak", payload).then((r) => r.data),
+  interruptAvatar: (payload) =>
+    apiClient.post("/teacher/avatar/interrupt", payload).then((r) => r.data),
+  stopAvatar: (payload) => apiClient.post("/teacher/avatar/stop", payload).then((r) => r.data),
+};

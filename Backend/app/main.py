@@ -5,8 +5,9 @@ from __future__ import annotations
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pymongo import ASCENDING, DESCENDING
 from pymongo.database import Database
 from slowapi import _rate_limit_exceeded_handler
@@ -36,6 +37,28 @@ from .auth import (
 from .config import get_settings
 from .database import get_db, init_db, utc_now_iso
 from .otp_service import consume_email_otp, get_email_otp_status, issue_email_otp, verify_email_otp
+from .video_service import (
+    build_explainer_prompt,
+    create_scrimba_explainer,
+    extract_embed_url,
+    extract_error_message,
+    get_scrimba_explainer,
+    get_scrimba_transcript,
+)
+from .teacher_service import (
+    AvatarUnavailableError,
+    answer_student_question,
+    create_heygen_session,
+    create_heygen_v3_video,
+    generate_teacher_lesson,
+    get_heygen_avatar_config,
+    get_heygen_v3_video,
+    interrupt_heygen_session,
+    send_heygen_ice,
+    speak_heygen_text,
+    start_heygen_session,
+    stop_heygen_session,
+)
 from .schemas import (
     ActivityItem,
     AuthTokenResponse,
@@ -52,13 +75,28 @@ from .schemas import (
     DemoLoginRequest,
     DemoRegisterRequest,
     FirebaseSyncRequest,
+    HeyGenIceRequest,
+    HeyGenSessionActionRequest,
+    HeyGenSessionCreateRequest,
+    HeyGenSpeakRequest,
+    HeyGenStartRequest,
     MessageOut,
     OtpSendResponse,
     OtpStatusResponse,
     OtpVerifyRequest,
     OtpVerifyResponse,
+    TeacherAskRequest,
+    TeacherAskResponse,
+    TeacherLessonCreateRequest,
+    TeacherProgressUpdate,
+    TeacherQAEntry,
+    TeacherSegmentOut,
+    TeacherSessionResponse,
     UserProfileResponse,
     UserProfileUpdate,
+    VideoCreateRequest,
+    VideoItemResponse,
+    VideoTranscriptResponse,
 )
 
 
@@ -88,6 +126,18 @@ def create_app() -> FastAPI:
     )
     application.state.limiter = study_plan_limiter
     application.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+    @application.exception_handler(AvatarUnavailableError)
+    async def _handle_avatar_unavailable(request: Request, exc: AvatarUnavailableError):
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "detail": exc.detail,
+                "fallback_mode": "classroom_voice",
+                "fallback_reason": exc.fallback_reason,
+            },
+        )
+
     application.include_router(study_plan_router, prefix="/api/v1")
     return application
 
@@ -866,3 +916,507 @@ async def send_chat_message(
         ),
         ai_mode=provider_mode,
     )
+
+
+def _doc_to_video(doc: dict) -> VideoItemResponse:
+    return VideoItemResponse(
+        id=doc["id"],
+        user_uid=doc["user_uid"],
+        topic=doc["topic"],
+        title=doc.get("title") or doc["topic"],
+        video_type=doc.get("video_type", "animated"),
+        provider=doc.get("provider", "scrimba"),
+        difficulty=doc.get("difficulty", "beginner"),
+        language=doc.get("language", "en"),
+        duration=doc.get("duration", "medium"),
+        aspect_mode=doc.get("aspect_mode", "landscape"),
+        status=doc.get("status", "generating"),
+        scrimba_id=doc.get("scrimba_id"),
+        url=doc.get("url"),
+        embed_url=doc.get("embed_url"),
+        video_url=doc.get("video_url"),
+        description=doc.get("description"),
+        duration_ms=int(doc.get("duration_ms") or 0),
+        error_message=doc.get("error_message"),
+        created_at=doc["created_at"],
+        updated_at=doc["updated_at"],
+        finished_at=doc.get("finished_at"),
+    )
+
+
+@app.post("/api/videos/generate", response_model=VideoItemResponse, status_code=status.HTTP_201_CREATED)
+async def generate_educational_video(
+    payload: VideoCreateRequest,
+    current: AuthenticatedUser = Depends(get_current_user),
+    db: Database = Depends(get_db),
+):
+    """Generate a narrated educational explainer video via Scrimba API and save metadata in MongoDB."""
+    if payload.video_type == "ai_generated":
+        raise HTTPException(
+            status_code=status.HTTP_501_NOT_IMPLEMENTED,
+            detail="Realistic AI-generated video mode is coming soon. Please select Animated (Scrimba) to generate an explainer video now.",
+        )
+
+    _ensure_user(db, current)
+    prompt = build_explainer_prompt(
+        topic=payload.topic,
+        difficulty=payload.difficulty,
+        duration=payload.duration,
+        notes=payload.notes,
+    )
+    scrimba_data = await create_scrimba_explainer(
+        prompt=prompt,
+        language=payload.language,
+        mode=payload.aspect_mode,
+        privacy="unlisted",
+    )
+
+    now = utc_now_iso()
+    video_id = str(uuid.uuid4())
+    raw_status = str(scrimba_data.get("status") or "generating").lower()
+    normalized_status = raw_status if raw_status in ("generating", "ready", "failed") else "generating"
+
+    doc = {
+        "id": video_id,
+        "user_uid": current.uid,
+        "topic": payload.topic,
+        "title": scrimba_data.get("title") or payload.topic,
+        "video_type": "animated",
+        "provider": "scrimba",
+        "difficulty": payload.difficulty,
+        "language": scrimba_data.get("language") or payload.language,
+        "duration": payload.duration,
+        "aspect_mode": scrimba_data.get("mode") or payload.aspect_mode,
+        "status": normalized_status,
+        "scrimba_id": scrimba_data.get("id"),
+        "url": scrimba_data.get("url"),
+        "embed_url": extract_embed_url(scrimba_data),
+        "video_url": scrimba_data.get("video_url"),
+        "description": scrimba_data.get("description") or scrimba_data.get("synopsis"),
+        "duration_ms": int(scrimba_data.get("duration_ms") or 0),
+        "error_message": extract_error_message(scrimba_data),
+        "created_at": now,
+        "updated_at": now,
+        "finished_at": scrimba_data.get("finished_at"),
+    }
+    db.videos.insert_one(doc)
+    _record_activity(
+        db,
+        current.uid,
+        "video",
+        doc["title"],
+        "AI Video",
+        f"Generated {payload.difficulty} animated explainer ({payload.language}).",
+    )
+    return _doc_to_video(doc)
+
+
+@app.get("/api/videos", response_model=list[VideoItemResponse])
+def list_user_videos(
+    current: AuthenticatedUser = Depends(get_current_user),
+    db: Database = Depends(get_db),
+):
+    """List saved educational videos for the authenticated user."""
+    _ensure_user(db, current)
+    rows = list(db.videos.find({"user_uid": current.uid}).sort("created_at", DESCENDING).limit(50))
+    return [_doc_to_video(row) for row in rows]
+
+
+@app.get("/api/videos/{video_id}", response_model=VideoItemResponse)
+async def get_video_status(
+    video_id: str,
+    current: AuthenticatedUser = Depends(get_current_user),
+    db: Database = Depends(get_db),
+):
+    """Return video metadata, polling Scrimba and updating MongoDB while status is generating."""
+    doc = db.videos.find_one({"id": video_id, "user_uid": current.uid})
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Video not found.")
+
+    if doc.get("status") == "generating" and doc.get("scrimba_id"):
+        scrimba_data = await get_scrimba_explainer(doc["scrimba_id"])
+        raw_status = str(scrimba_data.get("status") or "generating").lower()
+        normalized_status = raw_status if raw_status in ("generating", "ready", "failed") else "generating"
+        updates = {
+            "status": normalized_status,
+            "title": scrimba_data.get("title") or doc.get("title") or doc["topic"],
+            "url": scrimba_data.get("url") or doc.get("url"),
+            "embed_url": extract_embed_url(scrimba_data) or doc.get("embed_url"),
+            "video_url": scrimba_data.get("video_url") or doc.get("video_url"),
+            "description": scrimba_data.get("description") or scrimba_data.get("synopsis") or doc.get("description"),
+            "language": scrimba_data.get("language") or doc.get("language", "en"),
+            "duration_ms": int(scrimba_data.get("duration_ms") or doc.get("duration_ms") or 0),
+            "error_message": extract_error_message(scrimba_data),
+            "finished_at": scrimba_data.get("finished_at") or doc.get("finished_at"),
+            "updated_at": utc_now_iso(),
+        }
+        db.videos.update_one({"id": video_id, "user_uid": current.uid}, {"$set": updates})
+        doc = db.videos.find_one({"id": video_id, "user_uid": current.uid})
+
+    return _doc_to_video(doc)
+
+
+@app.get("/api/videos/{video_id}/transcript", response_model=VideoTranscriptResponse)
+async def get_video_transcript(
+    video_id: str,
+    current: AuthenticatedUser = Depends(get_current_user),
+    db: Database = Depends(get_db),
+):
+    """Fetch narration transcript entries for a completed Scrimba explainer video."""
+    doc = db.videos.find_one({"id": video_id, "user_uid": current.uid})
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Video not found.")
+    if not doc.get("scrimba_id") or doc.get("status") != "ready":
+        return VideoTranscriptResponse(video_id=video_id, entries=[])
+
+    entries = await get_scrimba_transcript(doc["scrimba_id"])
+    return VideoTranscriptResponse(video_id=video_id, entries=entries)
+
+
+@app.delete("/api/videos/{video_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_user_video(
+    video_id: str,
+    current: AuthenticatedUser = Depends(get_current_user),
+    db: Database = Depends(get_db),
+):
+    """Delete a saved video entry owned by the authenticated student."""
+    result = db.videos.delete_one({"id": video_id, "user_uid": current.uid})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Video not found.")
+
+
+def _doc_to_teacher_session(doc: dict) -> TeacherSessionResponse:
+    return TeacherSessionResponse(
+        id=doc["id"],
+        user_uid=doc["user_uid"],
+        topic=doc["topic"],
+        title=doc.get("title") or doc["topic"],
+        overview=doc.get("overview", ""),
+        key_terms=list(doc.get("key_terms") or []),
+        difficulty=doc.get("difficulty", "beginner"),
+        language=doc.get("language", "en"),
+        duration=doc.get("duration", "medium"),
+        avatar_id=doc.get("avatar_id", "e0e84faea390465896db75a83be45085"),
+        avatar_name=doc.get("avatar_name", "Annie"),
+        avatar_gender=doc.get("avatar_gender", ""),
+        avatar_voice_id=doc.get("avatar_voice_id", ""),
+        avatar_preview_image=doc.get("avatar_preview_image", ""),
+        avatar_preview_video=doc.get("avatar_preview_video", ""),
+        status=doc.get("status", "ready"),
+        current_segment_index=int(doc.get("current_segment_index") or 0),
+        segments=[TeacherSegmentOut(**seg) for seg in (doc.get("segments") or [])],
+        qa_history=[TeacherQAEntry(**item) for item in (doc.get("qa_history") or [])],
+        rendered_video_id=doc.get("rendered_video_id"),
+        rendered_video_status=doc.get("rendered_video_status"),
+        rendered_video_url=doc.get("rendered_video_url"),
+        rendered_video_error=doc.get("rendered_video_error"),
+        created_at=doc["created_at"],
+        updated_at=doc["updated_at"],
+    )
+
+
+@app.post("/api/teacher/lessons", response_model=TeacherSessionResponse, status_code=status.HTTP_201_CREATED)
+async def create_teacher_lesson(
+    payload: TeacherLessonCreateRequest,
+    current: AuthenticatedUser = Depends(get_current_user),
+    db: Database = Depends(get_db),
+):
+    """Generate a structured Gemini classroom lesson and save the interactive session in MongoDB."""
+    _ensure_user(db, current)
+    lesson = await generate_teacher_lesson(
+        topic=payload.topic,
+        difficulty=payload.difficulty,
+        language=payload.language,
+        duration=payload.duration,
+        avatar_name=payload.avatar_name,
+        instructions=payload.instructions,
+    )
+
+    now = utc_now_iso()
+    session_id = str(uuid.uuid4())
+    doc = {
+        "id": session_id,
+        "user_uid": current.uid,
+        "topic": payload.topic,
+        "title": lesson["title"],
+        "overview": lesson["overview"],
+        "key_terms": lesson["key_terms"],
+        "difficulty": payload.difficulty,
+        "language": payload.language,
+        "duration": payload.duration,
+        "avatar_id": payload.avatar_id,
+        "avatar_name": payload.avatar_name,
+        "avatar_gender": payload.avatar_gender or "",
+        "avatar_voice_id": payload.avatar_voice_id or "",
+        "avatar_preview_image": payload.avatar_preview_image or "",
+        "avatar_preview_video": payload.avatar_preview_video or "",
+        "status": "ready",
+        "current_segment_index": 0,
+        "segments": lesson["segments"],
+        "qa_history": [],
+        "created_at": now,
+        "updated_at": now,
+    }
+    db.teacher_sessions.insert_one(doc)
+    _record_activity(
+        db,
+        current.uid,
+        "teacher",
+        doc["title"],
+        "AI Virtual Teacher",
+        f"Started {payload.difficulty} classroom session with {payload.avatar_name}.",
+    )
+    return _doc_to_teacher_session(doc)
+
+
+@app.get("/api/teacher/lessons", response_model=list[TeacherSessionResponse])
+def list_teacher_lessons(
+    current: AuthenticatedUser = Depends(get_current_user),
+    db: Database = Depends(get_db),
+):
+    """List saved AI Virtual Teacher sessions owned by the authenticated student."""
+    _ensure_user(db, current)
+    rows = list(db.teacher_sessions.find({"user_uid": current.uid}).sort("created_at", DESCENDING).limit(40))
+    return [_doc_to_teacher_session(r) for r in rows]
+
+
+@app.get("/api/teacher/lessons/{session_id}", response_model=TeacherSessionResponse)
+def get_teacher_lesson(
+    session_id: str,
+    current: AuthenticatedUser = Depends(get_current_user),
+    db: Database = Depends(get_db),
+):
+    """Retrieve a saved AI Virtual Teacher classroom session with Q&A history and segment position."""
+    doc = db.teacher_sessions.find_one({"id": session_id, "user_uid": current.uid})
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Classroom session not found.")
+    return _doc_to_teacher_session(doc)
+
+
+@app.patch("/api/teacher/lessons/{session_id}/progress", response_model=TeacherSessionResponse)
+def update_teacher_lesson_progress(
+    session_id: str,
+    payload: TeacherProgressUpdate,
+    current: AuthenticatedUser = Depends(get_current_user),
+    db: Database = Depends(get_db),
+):
+    """Persist current segment index and playback state for resuming the classroom lesson."""
+    doc = db.teacher_sessions.find_one({"id": session_id, "user_uid": current.uid})
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Classroom session not found.")
+
+    segments = doc.get("segments") or []
+    max_idx = max(0, len(segments) - 1)
+    clamped_idx = min(payload.current_segment_index, max_idx)
+    db.teacher_sessions.update_one(
+        {"id": session_id, "user_uid": current.uid},
+        {
+            "$set": {
+                "current_segment_index": clamped_idx,
+                "status": payload.status,
+                "updated_at": utc_now_iso(),
+            }
+        },
+    )
+    updated = db.teacher_sessions.find_one({"id": session_id, "user_uid": current.uid})
+    return _doc_to_teacher_session(updated)
+
+
+@app.post("/api/teacher/lessons/{session_id}/ask", response_model=TeacherAskResponse)
+async def ask_teacher_question(
+    session_id: str,
+    payload: TeacherAskRequest,
+    current: AuthenticatedUser = Depends(get_current_user),
+    db: Database = Depends(get_db),
+):
+    """Answer a student's live question in context and persist Q&A history in MongoDB."""
+    doc = db.teacher_sessions.find_one({"id": session_id, "user_uid": current.uid})
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Classroom session not found.")
+
+    reply = await answer_student_question(
+        session_doc=doc,
+        question=payload.question,
+        current_segment_index=payload.current_segment_index,
+    )
+    now = utc_now_iso()
+    entry = {
+        "id": str(uuid.uuid4()),
+        "segment_index": payload.current_segment_index,
+        "question": payload.question.strip(),
+        "answer": reply["answer"],
+        "resume_line": reply["resume_line"],
+        "diagram_note": reply["diagram_note"],
+        "created_at": now,
+    }
+    db.teacher_sessions.update_one(
+        {"id": session_id, "user_uid": current.uid},
+        {
+            "$push": {"qa_history": entry},
+            "$set": {
+                "current_segment_index": payload.current_segment_index,
+                "updated_at": now,
+            },
+        },
+    )
+    updated = db.teacher_sessions.find_one({"id": session_id, "user_uid": current.uid})
+    return TeacherAskResponse(
+        entry=TeacherQAEntry(**entry),
+        qa_history=[TeacherQAEntry(**item) for item in (updated.get("qa_history") or [])],
+    )
+
+
+@app.delete("/api/teacher/lessons/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_teacher_lesson(
+    session_id: str,
+    current: AuthenticatedUser = Depends(get_current_user),
+    db: Database = Depends(get_db),
+):
+    """Delete a saved AI Virtual Teacher session owned by the student."""
+    result = db.teacher_sessions.delete_one({"id": session_id, "user_uid": current.uid})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Classroom session not found.")
+
+
+@app.post("/api/teacher/lessons/{session_id}/render-video", response_model=TeacherSessionResponse)
+async def render_teacher_lesson_video(
+    session_id: str,
+    current: AuthenticatedUser = Depends(get_current_user),
+    db: Database = Depends(get_db),
+):
+    """Render an avatar lip-sync lecture MP4 via HeyGen v3 /v3/videos using the lesson script."""
+    doc = db.teacher_sessions.find_one({"id": session_id, "user_uid": current.uid})
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Classroom session not found.")
+
+    script = " ".join(
+        str(seg.get("spoken_script") or "").strip()
+        for seg in (doc.get("segments") or [])
+        if seg.get("spoken_script")
+    ).strip()
+    if not script:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Lesson has no spoken script to render.")
+
+    data = await create_heygen_v3_video(
+        avatar_id=doc.get("avatar_id") or "e0e84faea390465896db75a83be45085",
+        script=script,
+        title=doc.get("title") or doc["topic"],
+        voice_id=doc.get("avatar_voice_id") or None,
+    )
+    video_id = data.get("video_id") or data.get("id")
+    status_val = str(data.get("status") or "pending").lower()
+    db.teacher_sessions.update_one(
+        {"id": session_id, "user_uid": current.uid},
+        {
+            "$set": {
+                "rendered_video_id": video_id,
+                "rendered_video_status": status_val,
+                "rendered_video_url": data.get("video_url"),
+                "rendered_video_error": None,
+                "updated_at": utc_now_iso(),
+            }
+        },
+    )
+    updated = db.teacher_sessions.find_one({"id": session_id, "user_uid": current.uid})
+    return _doc_to_teacher_session(updated)
+
+
+@app.get("/api/teacher/lessons/{session_id}/video-status", response_model=TeacherSessionResponse)
+async def poll_teacher_lesson_video(
+    session_id: str,
+    current: AuthenticatedUser = Depends(get_current_user),
+    db: Database = Depends(get_db),
+):
+    """Poll HeyGen v3 /v3/videos/{video_id} and persist rendered MP4 URL when completed."""
+    doc = db.teacher_sessions.find_one({"id": session_id, "user_uid": current.uid})
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Classroom session not found.")
+    vid = doc.get("rendered_video_id")
+    if not vid:
+        return _doc_to_teacher_session(doc)
+
+    if doc.get("rendered_video_status") not in ("completed", "failed", "cancelled"):
+        data = await get_heygen_v3_video(vid)
+        db.teacher_sessions.update_one(
+            {"id": session_id, "user_uid": current.uid},
+            {
+                "$set": {
+                    "rendered_video_status": str(data.get("status") or "processing").lower(),
+                    "rendered_video_url": data.get("video_url") or doc.get("rendered_video_url"),
+                    "rendered_video_error": data.get("failure_message"),
+                    "updated_at": utc_now_iso(),
+                }
+            },
+        )
+        doc = db.teacher_sessions.find_one({"id": session_id, "user_uid": current.uid})
+
+    return _doc_to_teacher_session(doc)
+
+
+@app.get("/api/teacher/avatar/config")
+async def get_avatar_config(current: AuthenticatedUser = Depends(get_current_user)):
+    """Return HeyGen streaming avatar readiness and available avatars without exposing secrets."""
+    return await get_heygen_avatar_config()
+
+
+@app.post("/api/teacher/avatar/session")
+async def create_avatar_stream_session(
+    payload: HeyGenSessionCreateRequest,
+    current: AuthenticatedUser = Depends(get_current_user),
+):
+    """Initialize a HeyGen/LiveAvatar streaming session server-side."""
+    return await create_heygen_session(
+        avatar_id=payload.avatar_id,
+        quality=payload.quality,
+        voice_id=payload.voice_id,
+        language=payload.language,
+    )
+
+
+@app.post("/api/teacher/avatar/start")
+async def start_avatar_stream(
+    payload: HeyGenStartRequest,
+    current: AuthenticatedUser = Depends(get_current_user),
+):
+    """Complete WebRTC SDP handshake with HeyGen."""
+    return await start_heygen_session(session_id=payload.session_id, sdp=payload.sdp)
+
+
+@app.post("/api/teacher/avatar/ice")
+async def send_avatar_ice_candidate(
+    payload: HeyGenIceRequest,
+    current: AuthenticatedUser = Depends(get_current_user),
+):
+    """Forward WebRTC ICE candidate to HeyGen."""
+    return await send_heygen_ice(session_id=payload.session_id, candidate=payload.candidate)
+
+
+@app.post("/api/teacher/avatar/speak")
+async def speak_avatar_stream(
+    payload: HeyGenSpeakRequest,
+    current: AuthenticatedUser = Depends(get_current_user),
+):
+    """Send spoken script to the active HeyGen streaming avatar."""
+    return await speak_heygen_text(
+        session_id=payload.session_id,
+        text=payload.text,
+        task_type=payload.task_type,
+    )
+
+
+@app.post("/api/teacher/avatar/interrupt")
+async def interrupt_avatar_stream(
+    payload: HeyGenSessionActionRequest,
+    current: AuthenticatedUser = Depends(get_current_user),
+):
+    """Immediately interrupt the active HeyGen avatar speech for student barge-in."""
+    return await interrupt_heygen_session(session_id=payload.session_id)
+
+
+@app.post("/api/teacher/avatar/stop")
+async def stop_avatar_stream(
+    payload: HeyGenSessionActionRequest,
+    current: AuthenticatedUser = Depends(get_current_user),
+):
+    """Close and clean up an active HeyGen streaming avatar session."""
+    return await stop_heygen_session(session_id=payload.session_id)

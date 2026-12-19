@@ -13,6 +13,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  Video,
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -31,6 +32,7 @@ const navItems = [
     end: false,
   },
   { to: "/dashboard/chat", label: "AI Chatbot", icon: Bot, end: false },
+  { to: "/dashboard/create-video", label: "AI Video", icon: Video, end: false },
   { to: "/dashboard/settings", label: "Profile & Settings", icon: Settings, end: false },
 ];
 
@@ -247,7 +249,7 @@ export function DashboardLayout() {
       </AnimatePresence>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
         <header className="lg:hidden h-14 px-4 bg-white border-b border-stone-200 flex items-center justify-between sticky top-0 z-30">
           <button
             type="button"
@@ -269,7 +271,7 @@ export function DashboardLayout() {
           </Link>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 w-full min-w-0">
           <Suspense
             fallback={
               <div className="min-h-[50vh] flex items-center justify-center">
