@@ -4,6 +4,8 @@ All endpoints require a verified user (see app/core/auth.py) and are
 user-scoped — a user can never read or modify another user's data.
 """
 
+import hashlib
+
 from fastapi import APIRouter, Body, Depends, File, Query, Request, UploadFile
 from fastapi.responses import Response
 from pymongo.asynchronous.database import AsyncDatabase
@@ -16,7 +18,17 @@ from app.core.db import get_db
 from app.study_plan import schemas, service
 
 router = APIRouter(tags=["study-plan"])
-limiter = Limiter(key_func=get_remote_address)
+
+
+def _rate_limit_key(request: Request) -> str:
+    """Rate-limit by authenticated user (token hash) when available, else IP."""
+    auth = request.headers.get("authorization", "")
+    if auth:
+        return "u:" + hashlib.sha256(auth.encode()).hexdigest()[:16]
+    return "ip:" + get_remote_address(request)
+
+
+limiter = Limiter(key_func=_rate_limit_key)
 settings = get_settings()
 
 Db = Depends(get_db)

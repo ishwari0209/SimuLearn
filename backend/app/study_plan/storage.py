@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import uuid
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +35,12 @@ async def upload_bytes(
         import cloudinary.uploader  # optional dep, imported lazily
 
         result = cloudinary.uploader.upload(
-            data, folder=folder, public_id=filename, resource_type="auto"
+            data,
+            folder=folder,
+            public_id=uuid.uuid4().hex,
+            resource_type="auto",
+            tags=["material"],
+            context={"original_filename": filename},
         )
         return result["secure_url"]
 

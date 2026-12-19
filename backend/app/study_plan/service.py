@@ -962,21 +962,37 @@ async def upload_material(db: AsyncDatabase, user: CurrentUser, file: UploadFile
             "UNSUPPORTED_TYPE",
             f"Unsupported file type '{ext}'. Use PDF, DOCX or PPTX.",
         )
-    data = await file.read()
     max_bytes = config.MAX_UPLOAD_BYTES_FALLBACK
-    if len(data) > max_bytes:
+    # Reject early on declared size, then stream with a hard cap so a
+    # missing/lying Content-Length cannot exhaust memory.
+    declared = getattr(file, "size", None)
+    if declared is not None and declared > max_bytes:
         raise _err(
             status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
             "FILE_TOO_LARGE",
             "File exceeds the maximum upload size.",
         )
+    chunks: list[bytes] = []
+    total = 0
+    while chunk := await file.read(1024 * 1024):
+        total += len(chunk)
+        if total > max_bytes:
+            raise _err(
+                status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                "FILE_TOO_LARGE",
+                "File exceeds the maximum upload size.",
+            )
+        chunks.append(chunk)
+    data = b"".join(chunks)
     try:
         result = extract_text(filename, data)
     except Exception as exc:  # noqa: BLE001
+        logger.warning("material extraction failed for %s: %s", filename, exc)
         raise _err(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "EXTRACTION_FAILED",
-            f"Could not extract text: {exc}",
+            "Could not extract text from this file. Check that it is a "
+            "valid, text-based PDF, DOCX or PPTX.",
         ) from exc
 
     url = await storage.upload_bytes(data, filename)
