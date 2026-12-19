@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import Lottie from "lottie-react";
+import { ALERT_FADE, EASE_OUT, REVEAL, SPRING_SNAPPY } from "../lib/motion";
 import {
   ArrowRight,
   BookOpen,
@@ -67,7 +68,7 @@ function PlanMock({ compact = false }) {
     ["Mon", "Limits & continuity", true],
     ["Tue", "Derivative rules", true],
     ["Wed", "Chain rule practice", false],
-    ["Thu", "Mock quiz (20 min)", false],
+    ["Thu", "Practice quiz (20 min)", false],
   ];
   return (
     <div className="p-4 text-xs">
@@ -157,29 +158,36 @@ function FeatureRow({ reverse, icon: Icon, eyebrow, title, desc, bullets, childr
   return (
     <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0, x: reverse ? 40 : -40, y: 16 }}
+        whileInView={{ opacity: 1, x: 0, y: 0 }}
         viewport={{ once: true, amount: 0.3 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.7, ease: EASE_OUT }}
         className={`space-y-5 ${reverse ? "lg:order-2" : ""}`}
       >
-        <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-700">
-          <span className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center"><Icon className="w-4 h-4" /></span>
+        <span className="group inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-700">
+          <span className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110"><Icon className="w-4 h-4" /></span>
           {eyebrow}
         </span>
         <h3 className="font-display text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight">{title}</h3>
         <p className="text-stone-600 leading-relaxed">{desc}</p>
         <ul className="space-y-2.5">
-          {bullets.map((b) => (
-            <li key={b} className="flex items-start gap-2.5 text-sm text-stone-700">
+          {bullets.map((b, bi) => (
+            <motion.li
+              key={b}
+              initial={{ opacity: 0, x: reverse ? 18 : -18 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true, amount: 0.8 }}
+              transition={{ duration: 0.5, delay: 0.25 + bi * 0.12, ease: EASE_OUT }}
+              className="flex items-start gap-2.5 text-sm text-stone-700"
+            >
               <CheckCircle2 className="w-4 h-4 mt-0.5 text-teal-700 shrink-0" />
               {b}
-            </li>
+            </motion.li>
           ))}
         </ul>
       </motion.div>
 
-      <Tilt3D max={8} className={`${reverse ? "lg:order-1" : ""} max-w-md w-full mx-auto`}>
+      <Tilt3D max={8} revealX={reverse ? -50 : 50} className={`${reverse ? "lg:order-1" : ""} max-w-md w-full mx-auto`}>
         <div className="relative preserve-3d" style={{ transform: "rotateX(4deg) rotateY(-8deg)" }}>
           <Slab />
           <div className="relative rounded-3xl bg-white border border-stone-200 shadow-xl" style={{ transform: "translateZ(10px)" }}>
@@ -312,15 +320,15 @@ export function LandingPage() {
               an intuitive analogy, or a quick practice check.
             </p>
             <div className="grid grid-cols-3 gap-4 pt-2">
-              <div className="p-4 rounded-2xl bg-stone-50 border border-stone-100">
+              <div className="p-4 rounded-2xl bg-stone-50 border border-stone-100 transition-all duration-300 hover:-translate-y-1 hover:border-teal-200 hover:bg-white hover:shadow-md">
                 <p className="font-display text-2xl font-bold text-teal-700">24/7</p>
                 <p className="text-xs text-stone-500 mt-1">Study assistance</p>
               </div>
-              <div className="p-4 rounded-2xl bg-stone-50 border border-stone-100">
+              <div className="p-4 rounded-2xl bg-stone-50 border border-stone-100 transition-all duration-300 hover:-translate-y-1 hover:border-teal-200 hover:bg-white hover:shadow-md">
                 <p className="font-display text-2xl font-bold text-teal-700">Multi</p>
                 <p className="text-xs text-stone-500 mt-1">Turn context memory</p>
               </div>
-              <div className="p-4 rounded-2xl bg-stone-50 border border-stone-100">
+              <div className="p-4 rounded-2xl bg-stone-50 border border-stone-100 transition-all duration-300 hover:-translate-y-1 hover:border-teal-200 hover:bg-white hover:shadow-md">
                 <p className="font-display text-2xl font-bold text-teal-700">1-Click</p>
                 <p className="text-xs text-stone-500 mt-1">Copy & review notes</p>
               </div>
@@ -351,16 +359,24 @@ export function LandingPage() {
                 title: "Track your study activity",
                 desc: "Review past conversations and recent learning milestones from your private dashboard.",
               },
-            ].map((item) => (
-              <div key={item.step} className="flex gap-4 items-start bg-white/90 p-4 rounded-2xl border border-stone-100 shadow-sm">
-                <span className="font-display font-bold text-xs px-2.5 py-1 rounded-lg bg-teal-700 text-white shrink-0">
+            ].map((item, si) => (
+              <motion.div
+                key={item.step}
+                initial={{ opacity: 0, x: 30 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.6 }}
+                transition={{ duration: 0.55, delay: 0.2 + si * 0.15, ease: EASE_OUT }}
+                whileHover={{ x: 6, transition: SPRING_SNAPPY }}
+                className="group flex gap-4 items-start bg-white/90 p-4 rounded-2xl border border-stone-100 shadow-sm hover:border-teal-200 hover:shadow-md"
+              >
+                <span className="font-display font-bold text-xs px-2.5 py-1 rounded-lg bg-teal-700 text-white shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
                   {item.step}
                 </span>
                 <div>
                   <p className="font-semibold text-stone-900 text-sm">{item.title}</p>
                   <p className="text-xs text-stone-600 mt-1 leading-relaxed">{item.desc}</p>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </motion.div>
         </div>
@@ -369,7 +385,7 @@ export function LandingPage() {
       {/* Features */}
       <section id="features" className="py-20 bg-stone-50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
+          <motion.div {...REVEAL} className="text-center max-w-2xl mx-auto mb-16 space-y-3">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-700">Platform Features</span>
             <h2 className="font-display text-3xl sm:text-4xl font-bold text-stone-900 tracking-tight">
               Plan it. Ask it. Watch it.
@@ -377,7 +393,7 @@ export function LandingPage() {
             <p className="text-stone-600 text-sm sm:text-base">
               Three tools that cover the full study loop, from deciding what to learn to actually understanding it.
             </p>
-          </div>
+          </motion.div>
 
           <div className="space-y-24">
             <FeatureRow
@@ -413,15 +429,20 @@ export function LandingPage() {
           </div>
 
           <div className="mt-24 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {moreFeatures.map((f) => {
+            {moreFeatures.map((f, fi) => {
               const Icon = f.icon;
               return (
                 <motion.div
                   key={f.title}
-                  whileHover={{ y: -4 }}
-                  className="rounded-2xl bg-white border border-stone-200 p-5 shadow-[0_4px_0_0_#e7e5e4]"
+                  initial={{ opacity: 0, y: 40, scale: 0.94 }}
+                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  viewport={{ once: true, amount: 0.3 }}
+                  transition={{ duration: 0.6, delay: fi * 0.1, ease: EASE_OUT }}
+                  whileHover={{ y: -8, transition: SPRING_SNAPPY }}
+                  whileTap={{ scale: 0.97 }}
+                  className="group rounded-2xl bg-white border border-stone-200 p-5 shadow-[0_4px_0_0_#e7e5e4] hover:border-teal-300 hover:shadow-[0_8px_0_0_#99f6e4]"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center mb-3">
+                  <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center mb-3 transition-all duration-300 group-hover:bg-teal-700 group-hover:text-white group-hover:rotate-6 group-hover:scale-110">
                     <Icon className="w-5 h-5" />
                   </div>
                   <h4 className="font-display font-bold text-stone-900 mb-1">{f.title}</h4>
@@ -436,7 +457,7 @@ export function LandingPage() {
       {/* Contact Section */}
       <section id="contact" className="py-20 bg-white border-t border-stone-200/70">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-stone-50 rounded-3xl border border-stone-200 p-8 sm:p-10">
+          <motion.div {...REVEAL} className="bg-stone-50 rounded-3xl border border-stone-200 p-8 sm:p-10">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
               <div>
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-700">
@@ -452,7 +473,7 @@ export function LandingPage() {
               </div>
             </div>
 
-            <form onSubmit={handleContactSubmit} className="space-y-4">
+            <form onSubmit={handleContactSubmit} className="stagger space-y-4">
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 mb-1.5">Full Name</label>
@@ -502,28 +523,31 @@ export function LandingPage() {
                 />
               </div>
 
-              {contactStatus.text && (
-                <div
-                  className={`text-sm px-4 py-3 rounded-xl border ${
-                    contactStatus.type === "success"
-                      ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                      : "bg-rose-50 border-rose-200 text-rose-700"
-                  }`}
-                >
-                  {contactStatus.text}
-                </div>
-              )}
+              <AnimatePresence>
+                {contactStatus.text && (
+                  <motion.div
+                    {...ALERT_FADE}
+                    className={`text-sm px-4 py-3 rounded-xl border ${
+                      contactStatus.type === "success"
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                        : "bg-rose-50 border-rose-200 text-rose-700"
+                    }`}
+                  >
+                    {contactStatus.text}
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               <button
                 type="submit"
                 disabled={submittingContact}
-                className="btn-smooth inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white text-sm font-semibold cursor-pointer"
+                className="group btn-smooth inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white text-sm font-semibold cursor-pointer"
               >
-                <Send className="w-4 h-4" />
+                <Send className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1" />
                 {submittingContact ? "Sending..." : "Send Message"}
               </button>
             </form>
-          </div>
+          </motion.div>
         </div>
       </section>
 

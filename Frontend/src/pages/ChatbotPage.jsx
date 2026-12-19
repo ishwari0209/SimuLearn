@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
-import { motion } from "framer-motion";
+import { useLocation, useSearchParams } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import Lottie from "lottie-react";
+import { ALERT_FADE, EASE_OUT } from "../lib/motion";
 import {
   Bot,
   Check,
@@ -43,6 +44,7 @@ const STARTER_PROMPTS = [
 
 export function ChatbotPage() {
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const [conversations, setConversations] = useState([]);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [activeSubject, setActiveSubject] = useState("Auto-Detect");
@@ -79,11 +81,17 @@ export function ChatbotPage() {
 
         const navConvId = location.state?.conversationId;
         const navPrompt = location.state?.initialPrompt;
+        const queryTopic = searchParams.get("topic");
+        const queryLang = searchParams.get("lang");
+        const shouldPrefill = searchParams.get("prefill") === "1";
 
         if (navConvId) {
           await openConversation(navConvId);
         } else if (navPrompt) {
           setInput(navPrompt);
+        } else if (shouldPrefill && queryTopic) {
+          const langNote = queryLang && queryLang !== "en" ? ` (in ${queryLang})` : "";
+          setInput(`Help me understand ${queryTopic}${langNote} step by step with an example.`);
         } else if (list.length > 0) {
           await openConversation(list[0].id);
         }
@@ -209,49 +217,70 @@ export function ChatbotPage() {
 
         <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
           {loadingHistory ? (
-            <div className="py-8 flex justify-center">
-              <Loader2 className="w-5 h-5 animate-spin text-teal-600" />
+            <div className="space-y-2 p-1">
+              {[0, 1, 2].map((idx) => (
+                <div
+                  key={idx}
+                  className="p-3 rounded-xl border border-stone-100 bg-stone-50/70 space-y-2 animate-pulse"
+                >
+                  <div className="h-2.5 w-16 bg-stone-200 rounded" />
+                  <div className="h-3.5 w-4/5 bg-stone-200 rounded" />
+                  <div className="h-2.5 w-3/5 bg-stone-100 rounded" />
+                </div>
+              ))}
             </div>
           ) : filteredConversations.length === 0 ? (
-            <p className="text-xs text-stone-400 text-center py-6">
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.2 }}
+              className="text-xs text-stone-400 text-center py-6"
+            >
               No saved chats yet. Ask a question to start!
-            </p>
+            </motion.p>
           ) : (
-            filteredConversations.map((conv) => {
-              const isActive = conv.id === activeConversationId;
-              return (
-                <div
-                  key={conv.id}
-                  onClick={() => openConversation(conv.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => e.key === "Enter" && openConversation(conv.id)}
-                  className={`group flex items-start justify-between gap-2 p-3 rounded-xl cursor-pointer transition-colors ${
-                    isActive
-                      ? "bg-teal-50 border border-teal-200"
-                      : "hover:bg-stone-50 border border-transparent"
-                  }`}
-                >
-                  <div className="min-w-0 flex-1">
-                    <span className="inline-block text-[10px] font-bold uppercase tracking-wide text-teal-700 mb-0.5">
-                      {conv.subject}
-                    </span>
-                    <p className="text-xs font-semibold text-stone-900 truncate">{conv.title}</p>
-                    <p className="text-[11px] text-stone-500 truncate mt-0.5">
-                      {conv.last_message_preview}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={(e) => handleDeleteConversation(e, conv.id)}
-                    aria-label="Delete conversation"
-                    className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-all"
+            <AnimatePresence initial={false}>
+              {filteredConversations.map((conv) => {
+                const isActive = conv.id === activeConversationId;
+                return (
+                  <motion.div
+                    key={conv.id}
+                    layout="position"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2 }}
+                    onClick={() => openConversation(conv.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => e.key === "Enter" && openConversation(conv.id)}
+                    className={`group flex items-start justify-between gap-2 p-3 rounded-xl cursor-pointer transition-all duration-200 ${
+                      isActive
+                        ? "bg-teal-50 border border-teal-200 shadow-xs"
+                        : "hover:bg-stone-50 hover:translate-x-0.5 border border-transparent"
+                    }`}
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              );
-            })
+                    <div className="min-w-0 flex-1">
+                      <span className="inline-block text-[10px] font-bold uppercase tracking-wide text-teal-700 mb-0.5">
+                        {conv.subject}
+                      </span>
+                      <p className="text-xs font-semibold text-stone-900 truncate">{conv.title}</p>
+                      <p className="text-[11px] text-stone-500 truncate mt-0.5">
+                        {conv.last_message_preview}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => handleDeleteConversation(e, conv.id)}
+                      aria-label="Delete conversation"
+                      className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-all duration-150"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
           )}
         </div>
       </aside>
@@ -298,7 +327,12 @@ export function ChatbotPage() {
         {/* Messages Feed */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 bg-stone-50/40">
           {messages.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center max-w-xl mx-auto py-6">
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="h-full flex flex-col items-center justify-center text-center max-w-xl mx-auto py-6"
+            >
               <div className="w-24 h-24 mb-2">
                 <Lottie animationData={studyOrbitLottie} loop className="w-24 h-24" />
               </div>
@@ -310,19 +344,22 @@ export function ChatbotPage() {
               </p>
 
               <div className="grid sm:grid-cols-2 gap-3 w-full">
-                {STARTER_PROMPTS.map((prompt) => (
-                  <button
+                {STARTER_PROMPTS.map((prompt, index) => (
+                  <motion.button
                     key={prompt}
                     type="button"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.22, delay: index * 0.05 }}
                     onClick={() => sendMessage(prompt)}
-                    className="btn-smooth text-left p-3.5 rounded-xl bg-white border border-stone-200 hover:border-teal-300 hover:bg-teal-50/40 text-xs font-medium text-stone-700 shadow-sm cursor-pointer"
+                    className="btn-smooth card-interactive text-left p-3.5 rounded-xl bg-white border border-stone-200 hover:border-teal-300 hover:bg-teal-50/40 text-xs font-medium text-stone-700 shadow-sm cursor-pointer"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-teal-600 mb-1.5" />
                     {prompt}
-                  </button>
+                  </motion.button>
                 ))}
               </div>
-            </div>
+            </motion.div>
           ) : (
             messages.map((msg) => {
               const isUser = msg.role === "user";
@@ -354,7 +391,7 @@ export function ChatbotPage() {
                         <MarkdownRenderer content={msg.content} />
                         <div className="pt-2 border-t border-stone-100 flex items-center justify-between gap-4">
                           <span className="text-[10px] font-medium text-stone-400 uppercase tracking-wider">
-                            {msg.provider || "SimuLearn AI"}
+                            {msg.provider && msg.provider !== "demo-tutor" ? msg.provider : "SimuLearn AI"}
                           </span>
                           <button
                             type="button"
@@ -388,43 +425,64 @@ export function ChatbotPage() {
             })
           )}
 
-          {sending && (
-            <div className="flex gap-3 items-center">
-              <div className="w-8 h-8 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
-                <Bot className="w-4 h-4" />
-              </div>
-              <div className="bg-white border border-stone-200 rounded-2xl rounded-tl-sm px-4 py-3 text-xs text-stone-500 flex items-center gap-2">
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-teal-700" />
-                Thinking through a clear explanation...
-              </div>
-            </div>
-          )}
+          <AnimatePresence>
+            {sending && (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.2, ease: EASE_OUT }}
+                className="flex gap-3 items-center"
+              >
+                <div className="w-8 h-8 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
+                  <Bot className="w-4 h-4" />
+                </div>
+                <div className="bg-white border border-stone-200 rounded-2xl rounded-tl-sm px-4 py-3 text-xs text-stone-500 flex items-center gap-2 shadow-xs">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-teal-700" />
+                  Thinking through a clear explanation...
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <div ref={bottomRef} />
         </div>
 
         {/* Follow-up Chips + Composer */}
         <div className="p-3.5 sm:p-4 bg-white border-t border-stone-100 space-y-2.5">
-          {error && (
-            <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-lg">
-              {error}
-            </p>
-          )}
+          <AnimatePresence>
+            {error && (
+              <motion.p
+                {...ALERT_FADE}
+                className="text-xs text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-lg"
+              >
+                {error}
+              </motion.p>
+            )}
+          </AnimatePresence>
 
-          {messages.length > 0 && !sending && (
-            <div className="flex flex-wrap gap-1.5">
-              {FOLLOWUP_CHIPS.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  onClick={() => sendMessage(chip)}
-                  className="text-[11px] font-medium px-3 py-1 rounded-full bg-stone-100 hover:bg-teal-50 text-stone-600 hover:text-teal-800 border border-transparent hover:border-teal-200 transition-colors cursor-pointer"
-                >
-                  + {chip}
-                </button>
-              ))}
-            </div>
-          )}
+          <AnimatePresence>
+            {messages.length > 0 && !sending && (
+              <motion.div
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2, ease: EASE_OUT }}
+                className="flex flex-wrap gap-1.5"
+              >
+                {FOLLOWUP_CHIPS.map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => sendMessage(chip)}
+                    className="text-[11px] font-medium px-3 py-1 rounded-full bg-stone-100 hover:bg-teal-50 text-stone-600 hover:text-teal-800 border border-transparent hover:border-teal-200 active:scale-[0.97] transition-all duration-150 cursor-pointer"
+                  >
+                    + {chip}
+                  </button>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <div className="flex items-end gap-2.5">
             <textarea

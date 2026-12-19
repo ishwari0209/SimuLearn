@@ -4,7 +4,10 @@ Backend/__pycache__/
 Backend/**/__pycache__/
 Backend/.pytest_cache/
 Backend/.env
+Backend/secrets/
+Backend/app/secrets/
 Backend/firebase-service-account.json
+Backend/*firebase-adminsdk*.json
 
 # Node / Frontend
 Frontend/node_modules/

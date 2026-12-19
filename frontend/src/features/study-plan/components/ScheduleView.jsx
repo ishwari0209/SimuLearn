@@ -24,10 +24,10 @@ export function ScheduleView({ schedule, onReplan, replanning }) {
 
   return (
     <div className="space-y-4">
-      <Card className="p-4">
+      <Card className="anim-fade-up p-4">
         <div className="flex items-center justify-between">
-          <h3 className="flex items-center gap-2 font-semibold">
-            <CalendarDays className="h-4 w-4 text-sp-600" />
+          <h3 className="flex items-center gap-2 font-semibold text-[#1E293B]">
+            <CalendarDays className="h-4 w-4 text-[#0F766E]" />
             {t("studyPlan.schedule.today")}
           </h3>
           {(schedule?.behind_days ?? 0) > 0 && (
@@ -37,13 +37,13 @@ export function ScheduleView({ schedule, onReplan, replanning }) {
           )}
         </div>
         {todayList.length === 0 ? (
-          <p className="mt-2 text-sm text-slate-500">{t("studyPlan.schedule.nothingToday")}</p>
+          <p className="mt-2 text-sm text-[#64748B]">{t("studyPlan.schedule.nothingToday")}</p>
         ) : (
-          <ul className="mt-2 space-y-1">
+          <ul className="stagger mt-2 space-y-1">
             {todayList.map((item) => (
-              <li key={item.task_id} className="text-sm text-slate-700 dark:text-slate-300">
+              <li key={item.task_id} className="text-sm text-[#1E293B]">
                 <span className="font-medium">{item.topic}</span> — {item.task}{" "}
-                <span className="text-slate-400">({item.est_minutes} min)</span>
+                <span className="text-[#64748B]">({item.est_minutes} min)</span>
               </li>
             ))}
           </ul>
@@ -60,25 +60,25 @@ export function ScheduleView({ schedule, onReplan, replanning }) {
         </Button>
       </Card>
 
-      <Card className="p-4">
-        <h3 className="mb-3 font-semibold">{t("studyPlan.schedule.agenda")}</h3>
+      <Card className="anim-fade-up p-4" style={{ "--d": "120ms" }}>
+        <h3 className="mb-3 font-semibold text-[#1E293B]">{t("studyPlan.schedule.agenda")}</h3>
         {days.length === 0 ? (
-          <p className="text-sm text-slate-500">{t("studyPlan.schedule.empty")}</p>
+          <p className="text-sm text-[#64748B]">{t("studyPlan.schedule.empty")}</p>
         ) : (
-          <ol className="space-y-2">
+          <ol className="stagger space-y-2">
             {days.map((day, i) => (
               <li
                 key={`${day.date}-${i}`}
-                className="flex items-center gap-3 rounded-xl border border-slate-100 px-3 py-2 text-sm dark:border-slate-800"
+                className="flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-sm transition-all duration-200 hover:translate-x-1 hover:border-[#99F6E4] hover:bg-[#F0FDFA]/50"
               >
-                <span className="w-20 shrink-0 font-medium text-slate-600 dark:text-slate-300">
+                <span className="w-20 shrink-0 font-medium text-[#1E293B]">
                   {fmtDate(day.date)}
                 </span>
-                <span className="text-slate-400">·</span>
-                <span className="text-slate-500">
+                <span className="text-[#64748B]">·</span>
+                <span className="text-[#64748B]">
                   {day.task_ids?.length ?? 0} {t("studyPlan.schedule.tasks")}
                 </span>
-                <span className="ml-auto text-xs text-slate-400">
+                <span className="ml-auto text-xs font-medium text-[#0F766E]">
                   {day.minutes_planned} min
                 </span>
               </li>

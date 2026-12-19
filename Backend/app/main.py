@@ -9,6 +9,11 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from pymongo import ASCENDING, DESCENDING
 from pymongo.database import Database
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+
+from .core.db import ensure_study_plan_indexes
+from .study_plan.router import limiter as study_plan_limiter, router as study_plan_router
 
 from .ai_service import (
     detect_subject,
@@ -19,14 +24,18 @@ from .ai_service import (
 from .auth import (
     AuthenticatedUser,
     create_local_token,
+    get_current_firebase_or_local_user,
     get_current_user,
     hash_password,
     init_firebase,
     is_firebase_configured,
+    is_firebase_credentials_loaded,
+    mark_firebase_email_verified,
     verify_password,
 )
 from .config import get_settings
 from .database import get_db, init_db, utc_now_iso
+from .otp_service import consume_email_otp, get_email_otp_status, issue_email_otp, verify_email_otp
 from .schemas import (
     ActivityItem,
     AuthTokenResponse,
@@ -44,6 +53,10 @@ from .schemas import (
     DemoRegisterRequest,
     FirebaseSyncRequest,
     MessageOut,
+    OtpSendResponse,
+    OtpStatusResponse,
+    OtpVerifyRequest,
+    OtpVerifyResponse,
     UserProfileResponse,
     UserProfileUpdate,
 )
@@ -52,6 +65,7 @@ from .schemas import (
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    await ensure_study_plan_indexes()
     init_firebase()
     yield
 
@@ -72,6 +86,9 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    application.state.limiter = study_plan_limiter
+    application.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    application.include_router(study_plan_router, prefix="/api/v1")
     return application
 
 
@@ -88,6 +105,8 @@ def _doc_to_user(doc: dict) -> UserProfileResponse:
         preferred_style=doc["preferred_style"],
         avatar_url=doc.get("avatar_url", ""),
         auth_provider=doc["auth_provider"],
+        email_verified=bool(doc.get("email_verified", True)),
+        account_status=doc.get("account_status", "active"),
         created_at=doc["created_at"],
         updated_at=doc["updated_at"],
     )
@@ -118,13 +137,15 @@ def _ensure_user(
     db: Database,
     current: AuthenticatedUser,
     overrides: FirebaseSyncRequest | None = None,
+    *,
+    verified_override: bool | None = None,
 ) -> dict:
     existing = db.users.find_one({"uid": current.uid})
     now = utc_now_iso()
 
     if existing:
+        updates: dict = {}
         if overrides:
-            updates: dict = {}
             if overrides.full_name:
                 updates["full_name"] = overrides.full_name
             if overrides.grade_or_major:
@@ -133,12 +154,27 @@ def _ensure_user(
                 updates["learning_goal"] = overrides.learning_goal
             if overrides.preferred_style:
                 updates["preferred_style"] = overrides.preferred_style
-            if updates:
-                updates["updated_at"] = now
-                db.users.update_one({"uid": current.uid}, {"$set": updates})
-                existing = db.users.find_one({"uid": current.uid})
+        if verified_override is True or (current.email_verified is True and not existing.get("email_verified")):
+            updates["email_verified"] = True
+            updates["account_status"] = "active"
+            updates.setdefault("verified_at", now)
+        elif verified_override is False and "email_verified" not in existing:
+            updates["email_verified"] = False
+            updates["account_status"] = "pending_verification"
+        if updates:
+            updates["updated_at"] = now
+            db.users.update_one({"uid": current.uid}, {"$set": updates})
+            existing = db.users.find_one({"uid": current.uid})
         return existing
 
+    existing_by_email = db.users.find_one({"email": current.email}) if current.email else None
+    if existing_by_email and existing_by_email["uid"] != current.uid:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists.",
+        )
+
+    is_verified = verified_override if verified_override is not None else (current.email_verified is not False)
     doc = {
         "uid": current.uid,
         "email": current.email,
@@ -160,20 +196,121 @@ def _ensure_user(
         ),
         "avatar_url": current.picture,
         "auth_provider": current.provider,
-        "password_hash": "",
+        "email_verified": is_verified,
+        "account_status": "active" if is_verified else "pending_verification",
         "created_at": now,
         "updated_at": now,
     }
+    if is_verified:
+        doc["verified_at"] = now
     db.users.insert_one(doc)
-    _record_activity(
-        db,
-        current.uid,
-        "session",
-        "Joined SimuLearn",
-        "Onboarding",
-        "Created personalized student learning workspace.",
-    )
+    if is_verified:
+        _record_activity(
+            db,
+            current.uid,
+            "session",
+            "Joined SimuLearn",
+            "Onboarding",
+            "Created personalized student learning workspace.",
+        )
     return doc
+
+
+def _save_pending_signup(
+    db: Database,
+    current: AuthenticatedUser,
+    overrides: FirebaseSyncRequest | None = None,
+) -> dict:
+    """Persist unverified signup details in pending_signups without creating an active db.users profile."""
+    existing_by_email = db.users.find_one({"email": current.email}) if current.email else None
+    if existing_by_email and existing_by_email["uid"] != current.uid:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists.",
+        )
+
+    existing_pending = db.pending_signups.find_one({"uid": current.uid}) or {}
+    now = utc_now_iso()
+    doc = {
+        "uid": current.uid,
+        "email": current.email,
+        "full_name": (
+            (overrides.full_name if overrides and overrides.full_name else existing_pending.get("full_name"))
+            or current.name
+            or "Student"
+        ),
+        "grade_or_major": (
+            (overrides.grade_or_major if overrides and overrides.grade_or_major else existing_pending.get("grade_or_major"))
+            or "Undergraduate / Self-Learner"
+        ),
+        "learning_goal": (
+            (overrides.learning_goal if overrides and overrides.learning_goal else existing_pending.get("learning_goal"))
+            or "Master core concepts step by step"
+        ),
+        "preferred_style": (
+            (overrides.preferred_style if overrides and overrides.preferred_style else existing_pending.get("preferred_style"))
+            or "Step-by-step explanations"
+        ),
+        "avatar_url": current.picture or existing_pending.get("avatar_url", ""),
+        "auth_provider": current.provider,
+        "email_verified": False,
+        "account_status": "PENDING_VERIFICATION",
+        "created_at": existing_pending.get("created_at") or now,
+        "updated_at": now,
+    }
+    db.pending_signups.replace_one({"uid": current.uid}, doc, upsert=True)
+    return doc
+
+
+def _activate_user_profile(db: Database, current: AuthenticatedUser) -> dict:
+    """Create or activate a MongoDB student profile after OTP verification."""
+    pending = db.pending_signups.find_one({"uid": current.uid})
+    overrides = (
+        FirebaseSyncRequest(
+            full_name=pending.get("full_name"),
+            grade_or_major=pending.get("grade_or_major"),
+            learning_goal=pending.get("learning_goal"),
+            preferred_style=pending.get("preferred_style"),
+        )
+        if pending
+        else None
+    )
+
+    existing = db.users.find_one({"uid": current.uid})
+    if not existing:
+        doc = _ensure_user(db, current, overrides=overrides, verified_override=True)
+        db.pending_signups.delete_one({"uid": current.uid})
+        return doc
+
+    now = utc_now_iso()
+    was_pending = not bool(existing.get("email_verified"))
+    updates = {
+        "email_verified": True,
+        "account_status": "active",
+        "verified_at": now,
+        "updated_at": now,
+    }
+    if overrides:
+        if overrides.full_name:
+            updates["full_name"] = overrides.full_name
+        if overrides.grade_or_major:
+            updates["grade_or_major"] = overrides.grade_or_major
+        if overrides.learning_goal:
+            updates["learning_goal"] = overrides.learning_goal
+        if overrides.preferred_style:
+            updates["preferred_style"] = overrides.preferred_style
+    db.users.update_one({"uid": current.uid}, {"$set": updates})
+    db.pending_signups.delete_one({"uid": current.uid})
+    if was_pending:
+        _record_activity(
+            db,
+            current.uid,
+            "session",
+            "Joined SimuLearn",
+            "Onboarding",
+            "Verified email and activated SimuLearn student profile.",
+        )
+    return db.users.find_one({"uid": current.uid})
 
 
 def _list_conversation_summaries(db: Database, user_uid: str, limit: int = 50) -> list[ConversationSummary]:
@@ -207,7 +344,7 @@ def _list_conversation_summaries(db: Database, user_uid: str, limit: int = 50) -
 
 @app.get("/api/health")
 def health_check():
-    """Health, database backend, and AI capability check."""
+    """Health, database backend, and service readiness check."""
     settings = get_settings()
     return {
         "status": "ok",
@@ -215,7 +352,7 @@ def health_check():
         "database": "mongodb",
         "database_name": settings.mongodb_db_name,
         "firebase_configured": is_firebase_configured(),
-        "demo_auth_enabled": settings.allow_demo_auth,
+        "firebase_credentials_loaded": is_firebase_credentials_loaded(),
         "ai_mode": get_ai_mode(),
     }
 
@@ -328,6 +465,117 @@ def demo_google_login(payload: DemoGoogleRequest, db: Database = Depends(get_db)
 
     token = create_local_token(uid=user["uid"], email=user["email"], name=user["full_name"], provider="google")
     return AuthTokenResponse(access_token=token, auth_mode="local-dev", user=_doc_to_user(user))
+
+
+def _send_or_resend_otp(
+    current: AuthenticatedUser,
+    db: Database,
+    payload: FirebaseSyncRequest | None = None,
+) -> OtpSendResponse:
+    if not current.email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A valid email address is required for verification.",
+        )
+
+    existing = db.users.find_one({"uid": current.uid})
+    if current.email_verified is True or (existing and existing.get("email_verified") is True):
+        _ensure_user(db, current, overrides=payload, verified_override=True)
+        return OtpSendResponse(
+            status="already_verified",
+            account_status="ACTIVE",
+            email=current.email,
+            email_verified=True,
+            expires_in_seconds=0,
+            cooldown_seconds=0,
+            message="Email is already verified.",
+        )
+
+    pending_doc = _save_pending_signup(db, current, overrides=payload)
+    otp_meta = issue_email_otp(
+        db,
+        uid=current.uid,
+        email=current.email,
+        full_name=pending_doc.get("full_name") or current.name,
+    )
+    return OtpSendResponse(
+        status="sent",
+        account_status="PENDING_VERIFICATION",
+        email=current.email,
+        email_verified=False,
+        expires_in_seconds=otp_meta["expires_in_seconds"],
+        cooldown_seconds=otp_meta["cooldown_seconds"],
+        message="Verification code sent to your email address.",
+    )
+
+
+@app.post("/api/auth/otp/send", response_model=OtpSendResponse)
+def send_signup_otp(
+    payload: FirebaseSyncRequest | None = None,
+    current: AuthenticatedUser = Depends(get_current_firebase_or_local_user),
+    db: Database = Depends(get_db),
+):
+    """Store PENDING_VERIFICATION signup state (outside users collection) and email a 6-digit OTP."""
+    return _send_or_resend_otp(current, db, payload=payload)
+
+
+@app.post("/api/auth/otp/resend", response_model=OtpSendResponse)
+def resend_signup_otp(
+    current: AuthenticatedUser = Depends(get_current_firebase_or_local_user),
+    db: Database = Depends(get_db),
+):
+    """Resend a fresh 6-digit OTP after the 60-second cooldown."""
+    return _send_or_resend_otp(current, db, payload=None)
+
+
+@app.post("/api/auth/otp/verify", response_model=OtpVerifyResponse)
+def verify_signup_otp(
+    payload: OtpVerifyRequest,
+    current: AuthenticatedUser = Depends(get_current_firebase_or_local_user),
+    db: Database = Depends(get_db),
+):
+    """Verify the 6-digit OTP, mark Firebase email_verified=True, and create/activate the MongoDB profile."""
+    existing = db.users.find_one({"uid": current.uid})
+    if existing and existing.get("email_verified") is True:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email is already verified. Please log in.",
+        )
+
+    otp_hash = verify_email_otp(db, current.uid, payload.otp, delete_on_success=False)
+    if current.auth_mode == "firebase":
+        mark_firebase_email_verified(current.uid)
+    if not consume_email_otp(db, current.uid, otp_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Verification code has already been used. Please request a new OTP.",
+        )
+    user_doc = _activate_user_profile(db, current)
+    return OtpVerifyResponse(
+        verified=True,
+        message="Email verified! Your SimuLearn account is now active.",
+        user=_doc_to_user(user_doc),
+    )
+
+
+@app.get("/api/auth/otp/status", response_model=OtpStatusResponse)
+def get_otp_verification_status(
+    current: AuthenticatedUser = Depends(get_current_firebase_or_local_user),
+    db: Database = Depends(get_db),
+):
+    """Return remaining OTP expiry, resend cooldown, and verification attempts for the current session."""
+    existing = db.users.find_one({"uid": current.uid})
+    is_verified = bool(current.email_verified is True or (existing and existing.get("email_verified") is True))
+    otp_status = get_email_otp_status(db, current.uid)
+    return OtpStatusResponse(
+        email=current.email,
+        email_verified=is_verified,
+        account_status="ACTIVE" if is_verified else "PENDING_VERIFICATION",
+        has_active_otp=otp_status["has_active_otp"],
+        cooldown_remaining=otp_status["cooldown_remaining"],
+        expires_in_remaining=otp_status["expires_in_remaining"],
+        attempts_remaining=otp_status["attempts_remaining"],
+    )
 
 
 @app.post("/api/auth/sync", response_model=UserProfileResponse)

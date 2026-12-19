@@ -53,6 +53,10 @@ def init_db(mongodb_uri: str | None = None, db_name: str | None = None) -> None:
     db.messages.create_index([("user_uid", ASCENDING), ("role", ASCENDING)])
     db.learning_activities.create_index([("user_uid", ASCENDING), ("created_at", DESCENDING)])
     db.contact_messages.create_index([("created_at", DESCENDING)])
+    db.email_otps.create_index([("uid", ASCENDING)], unique=True)
+    db.email_otps.create_index([("email", ASCENDING)])
+    db.pending_signups.create_index([("uid", ASCENDING)], unique=True)
+    db.pending_signups.create_index([("email", ASCENDING)])
 
 
 def get_db() -> Iterator[Database]:

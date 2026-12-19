@@ -26,17 +26,17 @@ export function DetailsStep({ value, onChange }) {
     <Card className="space-y-5 p-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("studyPlan.details.level")}>
-          <div className="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+          <div className="flex gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1">
             {LEVELS.map((l) => (
               <button
                 key={l.value}
                 type="button"
                 onClick={() => set({ level: l.value })}
                 aria-pressed={value.level === l.value}
-                className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-medium ${
+                className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-medium transition-colors ${
                   value.level === l.value
-                    ? "bg-white text-sp-700 shadow-sm dark:bg-slate-900 dark:text-sp-300"
-                    : "text-slate-500"
+                    ? "bg-[#0F766E] text-white shadow-sm"
+                    : "text-[#64748B] hover:bg-white hover:text-[#1E293B]"
                 }`}
               >
                 {t(`studyPlan.levels.${l.value}`, { defaultValue: l.label })}
@@ -46,17 +46,17 @@ export function DetailsStep({ value, onChange }) {
         </Field>
 
         <Field label={t("studyPlan.details.dailyTime")}>
-          <div className="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+          <div className="flex gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1">
             {DAILY_MINUTES_OPTIONS.map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => set({ daily_minutes: m })}
                 aria-pressed={value.daily_minutes === m}
-                className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-medium ${
+                className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-medium transition-colors ${
                   value.daily_minutes === m
-                    ? "bg-white text-sp-700 shadow-sm dark:bg-slate-900 dark:text-sp-300"
-                    : "text-slate-500"
+                    ? "bg-[#0F766E] text-white shadow-sm"
+                    : "text-[#64748B] hover:bg-white hover:text-[#1E293B]"
                 }`}
               >
                 {m >= 60 ? `${m / 60}h` : `${m}m`}
@@ -69,7 +69,7 @@ export function DetailsStep({ value, onChange }) {
               value={value.daily_minutes}
               onChange={(e) => set({ daily_minutes: Number(e.target.value) || 30 })}
               aria-label={t("studyPlan.details.customMinutes")}
-              className="w-16 rounded-lg bg-white px-2 py-1.5 text-center text-sm dark:bg-slate-900"
+              className="w-16 rounded-lg border border-[#E2E8F0] bg-white px-2 py-1.5 text-center text-sm text-[#1E293B] focus-visible:border-[#0F766E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]/25"
             />
           </div>
         </Field>
@@ -85,10 +85,10 @@ export function DetailsStep({ value, onChange }) {
                 type="button"
                 onClick={() => toggleDay(d.value)}
                 aria-pressed={active}
-                className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+                className={`rounded-full px-3 py-1.5 text-sm font-medium transition-all duration-200 active:scale-95 ${
                   active
-                    ? "bg-sp-600 text-white"
-                    : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400"
+                    ? "bg-[#0F766E] text-white shadow-sm"
+                    : "border border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#99F6E4] hover:bg-[#F0FDFA] hover:text-[#0F766E]"
                 }`}
               >
                 {d.label}
@@ -139,17 +139,17 @@ export function DetailsStep({ value, onChange }) {
           </select>
         </Field>
         <Field label={t("studyPlan.details.learningStyle")}>
-          <div className="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+          <div className="flex gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1">
             {LEARNING_STYLES.map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => set({ learning_style: s })}
                 aria-pressed={value.learning_style === s}
-                className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-medium capitalize ${
+                className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-medium capitalize transition-colors ${
                   value.learning_style === s
-                    ? "bg-white text-sp-700 shadow-sm dark:bg-slate-900 dark:text-sp-300"
-                    : "text-slate-500"
+                    ? "bg-[#0F766E] text-white shadow-sm"
+                    : "text-[#64748B] hover:bg-white hover:text-[#1E293B]"
                 }`}
               >
                 {t(`studyPlan.styles.${s}`, { defaultValue: s })}

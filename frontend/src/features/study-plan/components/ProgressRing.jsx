@@ -1,4 +1,5 @@
 import { cn } from "../../../lib/utils";
+import { CountUp } from "../../../components/CountUp";
 
 /** Circular progress ring with ARIA attributes. */
 export function ProgressRing({
@@ -27,7 +28,7 @@ export function ProgressRing({
           r={radius}
           fill="none"
           strokeWidth={stroke}
-          className="stroke-slate-200 dark:stroke-slate-700"
+          className="stroke-[#E2E8F0]"
         />
         <circle
           cx={size / 2}
@@ -38,12 +39,12 @@ export function ProgressRing({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          className="stroke-sp-600 transition-all duration-700 dark:stroke-sp-400"
+          className="stroke-[#0F766E] transition-[stroke-dashoffset] duration-1000 ease-out"
         />
       </svg>
       <div className="absolute text-center">
-        <div className="text-xl font-bold">{Math.round(percent)}%</div>
-        {label && <div className="text-xs text-slate-500">{label}</div>}
+        <div className="text-xl font-bold text-[#1E293B]"><CountUp value={Math.round(percent)} suffix="%" /></div>
+        {label && <div className="text-xs text-[#64748B]">{label}</div>}
       </div>
     </div>
   );

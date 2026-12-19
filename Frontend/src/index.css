@@ -44,12 +44,109 @@
   box-shadow: 0 1px 0 0 #0a4743;
 }
 
+.card-interactive {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+.card-interactive:hover {
+  transform: translateY(-2px);
+}
+
 /* Animated whiteboard stroke for the video-lesson mockup */
 @keyframes draw { 0% { stroke-dashoffset: 420; } 60%, 100% { stroke-dashoffset: 0; } }
 .draw { stroke-dasharray: 420; stroke-dashoffset: 420; animation: draw 4s ease-in-out infinite; }
 .draw-delay { animation-delay: 1.2s; }
 @keyframes scrub { 0% { width: 8%; } 100% { width: 92%; } }
 .scrub { animation: scrub 8s linear infinite; }
+
+/* ================================================================== */
+/* Extended animation system                                           */
+/* ================================================================== */
+html { scroll-behavior: smooth; }
+
+@keyframes fade-up   { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fade-in   { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scale-in  { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
+@keyframes slide-in-right { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes slide-in-left  { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes pop-in    { 0% { opacity: 0; transform: scale(0.6); } 60% { transform: scale(1.12); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes shake     { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+@keyframes shimmer   { 100% { transform: translateX(100%); } }
+@keyframes float-y   { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes sparkle   { 0%,100% { transform: rotate(0) scale(1); } 25% { transform: rotate(-12deg) scale(1.12); } 75% { transform: rotate(10deg) scale(1.06); } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(15,118,110,.35); } 100% { box-shadow: 0 0 0 14px rgba(15,118,110,0); } }
+@keyframes grid-drift { from { background-position: 0 0; } to { background-position: 26px 26px; } }
+@keyframes gradient-pan { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+@keyframes flame     { 0%,100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.14) rotate(-6deg); } }
+
+/* Entrance utilities. "backwards" fill keeps hover transforms working after they finish. */
+.anim-fade-up        { animation: fade-up .6s cubic-bezier(.22,1,.36,1) backwards; animation-delay: var(--d, 0ms); }
+.anim-fade-in        { animation: fade-in .6s ease backwards; animation-delay: var(--d, 0ms); }
+.anim-scale-in       { animation: scale-in .5s cubic-bezier(.22,1,.36,1) backwards; animation-delay: var(--d, 0ms); }
+.anim-slide-in-right { animation: slide-in-right .6s cubic-bezier(.22,1,.36,1) backwards; animation-delay: var(--d, 0ms); }
+.anim-slide-in-left  { animation: slide-in-left .6s cubic-bezier(.22,1,.36,1) backwards; animation-delay: var(--d, 0ms); }
+.anim-pop            { animation: pop-in .45s cubic-bezier(.34,1.56,.64,1) backwards; animation-delay: var(--d, 0ms); }
+.anim-shake          { animation: shake .4s ease; }
+.anim-float          { animation: float-y 4.5s ease-in-out infinite; }
+.anim-sparkle        { animation: sparkle 3.2s ease-in-out infinite; transform-origin: center; }
+.anim-flame          { animation: flame 1.6s ease-in-out infinite; transform-origin: 50% 80%; }
+.anim-pulse-ring     { animation: pulse-ring 1.8s ease-out infinite; }
+
+/* Skeleton shimmer sweep */
+.shimmer { position: relative; overflow: hidden; }
+.shimmer::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+/* Moving sheen on progress-bar fills */
+.progress-shine { position: relative; overflow: hidden; }
+.progress-shine::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent);
+  animation: shimmer 2.2s ease-in-out infinite;
+}
+
+/* Animated gradient text / backgrounds */
+.gradient-pan { background-size: 200% 200%; animation: gradient-pan 8s ease infinite; }
+
+/* Landing hero dot-grid gently drifts */
+.bg-grid-pattern { animation: grid-drift 24s linear infinite; }
+
+/* Richer interactive card hover (adds to the existing lift) */
+.card-interactive:hover {
+  box-shadow: 0 14px 30px -12px rgba(15, 118, 110, 0.28);
+  border-color: #99f6e4;
+}
+
+/* Smooth form-control feedback everywhere */
+input, textarea, select {
+  transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+}
+input[type="checkbox"]:checked, input[type="radio"]:checked { animation: pop-in .3s cubic-bezier(.34,1.56,.64,1); }
+
+/* Staggered children helper: <ul class="stagger"> … */
+.stagger > * { animation: fade-up .5s cubic-bezier(.22,1,.36,1) backwards; }
+.stagger > *:nth-child(1) { animation-delay: 40ms; }
+.stagger > *:nth-child(2) { animation-delay: 100ms; }
+.stagger > *:nth-child(3) { animation-delay: 160ms; }
+.stagger > *:nth-child(4) { animation-delay: 220ms; }
+.stagger > *:nth-child(5) { animation-delay: 280ms; }
+.stagger > *:nth-child(6) { animation-delay: 340ms; }
+.stagger > *:nth-child(7) { animation-delay: 400ms; }
+.stagger > *:nth-child(8) { animation-delay: 460ms; }
+.stagger > *:nth-child(n+9) { animation-delay: 520ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }

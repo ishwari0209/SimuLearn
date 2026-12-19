@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import { studyPlanApi } from "../api/studyPlanApi";
 import { useJobPolling } from "../hooks/useJobPolling";
@@ -9,6 +10,7 @@ import { DetailsStep } from "../components/DetailsStep";
 import { AnalysisProgress } from "../components/AnalysisProgress";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
+import { ALERT_FADE, EASE_OUT, PAGE_ENTER, STEP_VARIANTS } from "../../../lib/motion";
 
 const DEFAULTS = {
   type: "topic",
@@ -37,6 +39,13 @@ export default function CreatePlanWizard() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
   const job = useJobPolling(jobId, { interval: 1500 });
+
+  // Slide direction for step transitions (1 = forward, -1 = back)
+  const prevStep = useRef(0);
+  const dir = step >= prevStep.current ? 1 : -1;
+  useEffect(() => {
+    prevStep.current = step;
+  }, [step]);
 
   useEffect(() => {
     studyPlanApi
@@ -99,73 +108,109 @@ export default function CreatePlanWizard() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <h1 className="mb-1 flex items-center gap-2 text-2xl font-bold">
-        <Sparkles className="h-6 w-6 text-sp-600" /> {t("studyPlan.wizard.title")}
+    <motion.div {...PAGE_ENTER} className="mx-auto max-w-5xl rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 text-[#1E293B] sm:p-7">
+      <h1 className="anim-fade-up mb-1 flex items-center gap-2 text-2xl font-bold text-[#1E293B]">
+        <Sparkles className="anim-sparkle h-6 w-6 text-[#0F766E]" /> {t("studyPlan.wizard.title")}
       </h1>
-      <p className="mb-6 text-sm text-slate-500">{t("studyPlan.wizard.subtitle")}</p>
+      <p className="anim-fade-up mb-6 text-sm text-[#64748B]" style={{ "--d": "80ms" }}>{t("studyPlan.wizard.subtitle")}</p>
 
       {/* stepper */}
-      <ol className="mb-6 flex items-center gap-2">
+      <ol className="anim-fade-up mb-6 flex items-center gap-2" style={{ "--d": "140ms" }}>
         {STEPS.map((s, i) => (
           <li key={s} className="flex items-center gap-2">
             <span
-              className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-medium ${
+              className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-medium transition-all duration-500 ${
                 i < step
-                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950"
+                  ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
                   : i === step
-                    ? "bg-sp-600 text-white"
-                    : "bg-slate-100 text-slate-400 dark:bg-slate-800"
+                    ? "scale-110 bg-[#0F766E] text-white shadow-sm ring-4 ring-[#0F766E]/15"
+                    : "border border-[#E2E8F0] bg-white text-[#64748B]"
               }`}
             >
               {i + 1}
             </span>
-            <span className={`text-sm ${i === step ? "font-medium" : "text-slate-400"}`}>
+            <span className={`text-sm transition-colors duration-300 ${i === step ? "font-semibold text-[#1E293B]" : "text-[#64748B]"}`}>
               {t(`studyPlan.wizard.steps.${s}`)}
             </span>
-            {i < STEPS.length - 1 && <span className="mx-2 h-px w-8 bg-slate-200 dark:bg-slate-700" />}
+            {i < STEPS.length - 1 && <span className={`mx-2 h-px w-8 transition-colors duration-700 ${i < step ? "bg-[#0F766E]" : "bg-[#E2E8F0]"}`} />}
           </li>
         ))}
       </ol>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
         <div>
-          {step === 0 && (
-            <SourceStep
-              value={form}
-              onChange={setForm}
-              materials={materials}
-              onUploaded={(m) => setMaterials((prev) => [m, ...prev])}
-            />
-          )}
-          {step === 1 && <DetailsStep value={form} onChange={setForm} />}
-          {step === 2 && jobId && (
-            <AnalysisProgress
-              stage={job.stage}
-              status={job.status}
-              error={job.error}
-              onRetry={() => {
-                job.restart();
-                setJobId(null);
-                setStep(0);
-              }}
-            />
-          )}
-          {submitError && <p className="mt-3 text-sm text-red-500" role="alert">{submitError}</p>}
+          <AnimatePresence mode="wait" custom={dir}>
+            {step === 0 && (
+              <motion.div
+                key="wizard-step-0"
+                custom={dir}
+                variants={STEP_VARIANTS}
+                initial="enter"
+                animate="center"
+                exit="exit"
+              >
+                <SourceStep
+                  value={form}
+                  onChange={setForm}
+                  materials={materials}
+                  onUploaded={(m) => setMaterials((prev) => [m, ...prev])}
+                />
+              </motion.div>
+            )}
+            {step === 1 && (
+              <motion.div
+                key="wizard-step-1"
+                custom={dir}
+                variants={STEP_VARIANTS}
+                initial="enter"
+                animate="center"
+                exit="exit"
+              >
+                <DetailsStep value={form} onChange={setForm} />
+              </motion.div>
+            )}
+            {step === 2 && jobId && (
+              <motion.div
+                key="wizard-step-2"
+                initial={{ opacity: 0, scale: 0.94, y: 16 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.97 }}
+                transition={{ duration: 0.4, ease: EASE_OUT }}
+              >
+                <AnalysisProgress
+                  stage={job.stage}
+                  status={job.status}
+                  error={job.error}
+                  onRetry={() => {
+                    job.restart();
+                    setJobId(null);
+                    setStep(0);
+                  }}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <AnimatePresence>
+            {submitError && (
+              <motion.p {...ALERT_FADE} className="mt-3 text-sm text-red-600" role="alert">
+                {submitError}
+              </motion.p>
+            )}
+          </AnimatePresence>
 
           {step < 2 && (
             <div className="mt-6 flex justify-between">
-              <Button variant="ghost" onClick={() => (step === 0 ? navigate("/dashboard/study-plans") : setStep(step - 1))}>
-                <ArrowLeft className="h-4 w-4" /> {t("common.back", { defaultValue: "Back" })}
+              <Button className="group" variant="ghost" onClick={() => (step === 0 ? navigate("/dashboard/study-plans") : setStep(step - 1))}>
+                <ArrowLeft className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-1" /> {t("common.back", { defaultValue: "Back" })}
               </Button>
               {step === 0 ? (
-                <Button onClick={() => setStep(1)} disabled={!canContinue}>
-                  {t("common.next", { defaultValue: "Next" })} <ArrowRight className="h-4 w-4" />
+                <Button className="group" onClick={() => setStep(1)} disabled={!canContinue}>
+                  {t("common.next", { defaultValue: "Next" })} <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
                 </Button>
               ) : (
-                <Button onClick={submit} disabled={submitting}>
+                <Button className="group" onClick={submit} disabled={submitting}>
                   {submitting ? t("studyPlan.wizard.generating") : t("studyPlan.wizard.generate")}
-                  <Sparkles className="h-4 w-4" />
+                  <Sparkles className="h-4 w-4 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-125" />
                 </Button>
               )}
             </div>
@@ -174,26 +219,26 @@ export default function CreatePlanWizard() {
 
         {/* live preview */}
         {step < 2 && (
-          <Card className="h-fit p-4">
-            <h3 className="text-sm font-semibold">{t("studyPlan.wizard.preview")}</h3>
+          <Card className="anim-slide-in-right h-fit p-4" style={{ "--d": "200ms" }}>
+            <h3 className="text-sm font-semibold text-[#1E293B]">{t("studyPlan.wizard.preview")}</h3>
             <dl className="mt-3 space-y-2 text-sm">
               <div className="flex justify-between">
-                <dt className="text-slate-500">{t("studyPlan.wizard.estTopics")}</dt>
-                <dd className="font-medium">~{preview.topics}</dd>
+                <dt className="text-[#64748B]">{t("studyPlan.wizard.estTopics")}</dt>
+                <motion.dd key={`t${preview.topics}`} initial={{ opacity: 0, y: -8, scale: 1.2 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.3, ease: EASE_OUT }} className="font-medium text-[#1E293B]">~{preview.topics}</motion.dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate-500">{t("studyPlan.wizard.estHours")}</dt>
-                <dd className="font-medium">~{preview.hours}h</dd>
+                <dt className="text-[#64748B]">{t("studyPlan.wizard.estHours")}</dt>
+                <motion.dd key={`h${preview.hours}`} initial={{ opacity: 0, y: -8, scale: 1.2 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.3, ease: EASE_OUT }} className="font-medium text-[#1E293B]">~{preview.hours}h</motion.dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate-500">{t("studyPlan.wizard.estSessions")}</dt>
-                <dd className="font-medium">{(form.study_days?.length || 5) * (form.deadline ? Math.max(1, Math.ceil((new Date(form.deadline) - Date.now()) / (7 * 864e5))) : 4)}</dd>
+                <dt className="text-[#64748B]">{t("studyPlan.wizard.estSessions")}</dt>
+                <dd className="font-medium text-[#1E293B]">{(form.study_days?.length || 5) * (form.deadline ? Math.max(1, Math.ceil((new Date(form.deadline) - Date.now()) / (7 * 864e5))) : 4)}</dd>
               </div>
             </dl>
-            <p className="mt-3 text-xs text-slate-400">{t("studyPlan.wizard.previewNote")}</p>
+            <p className="mt-3 text-xs text-[#64748B]">{t("studyPlan.wizard.previewNote")}</p>
           </Card>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }

@@ -62,8 +62,48 @@ class UserProfileResponse(BaseModel):
     preferred_style: str
     avatar_url: str = ""
     auth_provider: str
+    email_verified: bool = True
+    account_status: str = "active"
     created_at: str
     updated_at: str
+
+
+class OtpSendResponse(BaseModel):
+    status: Literal["sent", "already_verified"]
+    account_status: Literal["PENDING_VERIFICATION", "ACTIVE"] = "PENDING_VERIFICATION"
+    email: str
+    email_verified: bool = False
+    expires_in_seconds: int = 300
+    cooldown_seconds: int = 60
+    message: str
+
+
+class OtpVerifyRequest(BaseModel):
+    otp: str = Field(..., min_length=6, max_length=6)
+
+    @field_validator("otp")
+    @classmethod
+    def check_otp(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned.isdigit() or len(cleaned) != 6:
+            raise ValueError("Please enter a valid 6-digit numeric verification code.")
+        return cleaned
+
+
+class OtpVerifyResponse(BaseModel):
+    verified: bool
+    message: str
+    user: UserProfileResponse
+
+
+class OtpStatusResponse(BaseModel):
+    email: str
+    email_verified: bool
+    account_status: Literal["PENDING_VERIFICATION", "ACTIVE"] = "PENDING_VERIFICATION"
+    has_active_otp: bool
+    cooldown_remaining: int
+    expires_in_remaining: int
+    attempts_remaining: int
 
 
 class UserProfileUpdate(BaseModel):

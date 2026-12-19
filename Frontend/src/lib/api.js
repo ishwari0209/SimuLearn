@@ -1,7 +1,5 @@
 import axios from "axios";
-import { auth, isFirebaseEnabled } from "./firebase";
-
-const TOKEN_STORAGE_KEY = "simulearn_access_token";
+import { auth } from "./firebase";
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "/api",
@@ -11,38 +9,55 @@ export const apiClient = axios.create({
   },
 });
 
-export function getStoredToken() {
-  return localStorage.getItem(TOKEN_STORAGE_KEY);
-}
-
-export function setStoredToken(token) {
-  if (token) {
-    localStorage.setItem(TOKEN_STORAGE_KEY, token);
-  } else {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
-  }
-}
-
 apiClient.interceptors.request.use(async (config) => {
-  if (isFirebaseEnabled && auth?.currentUser) {
+  if (!config.headers.Authorization && auth?.currentUser) {
     const idToken = await auth.currentUser.getIdToken();
     config.headers.Authorization = `Bearer ${idToken}`;
-    return config;
-  }
-
-  const token = getStoredToken();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
 
 export const authApi = {
   health: () => apiClient.get("/health").then((r) => r.data),
-  registerLocal: (payload) => apiClient.post("/auth/register", payload).then((r) => r.data),
-  loginLocal: (payload) => apiClient.post("/auth/login", payload).then((r) => r.data),
-  googleDemoLogin: (payload) => apiClient.post("/auth/google-demo", payload).then((r) => r.data),
-  syncFirebaseUser: (payload = {}) => apiClient.post("/auth/sync", payload).then((r) => r.data),
+  syncFirebaseUser: (payload = {}, idToken = null) =>
+    apiClient
+      .post(
+        "/auth/sync",
+        payload,
+        idToken ? { headers: { Authorization: `Bearer ${idToken}` } } : undefined
+      )
+      .then((r) => r.data),
+  sendSignupOtp: (payload = {}, idToken = null) =>
+    apiClient
+      .post(
+        "/auth/otp/send",
+        payload,
+        idToken ? { headers: { Authorization: `Bearer ${idToken}` } } : undefined
+      )
+      .then((r) => r.data),
+  resendSignupOtp: (idToken = null) =>
+    apiClient
+      .post(
+        "/auth/otp/resend",
+        {},
+        idToken ? { headers: { Authorization: `Bearer ${idToken}` } } : undefined
+      )
+      .then((r) => r.data),
+  verifySignupOtp: (otp, idToken = null) =>
+    apiClient
+      .post(
+        "/auth/otp/verify",
+        { otp },
+        idToken ? { headers: { Authorization: `Bearer ${idToken}` } } : undefined
+      )
+      .then((r) => r.data),
+  getOtpStatus: (idToken = null) =>
+    apiClient
+      .get(
+        "/auth/otp/status",
+        idToken ? { headers: { Authorization: `Bearer ${idToken}` } } : undefined
+      )
+      .then((r) => r.data),
   getProfile: () => apiClient.get("/users/me").then((r) => r.data),
   updateProfile: (payload) => apiClient.put("/users/me", payload).then((r) => r.data),
 };

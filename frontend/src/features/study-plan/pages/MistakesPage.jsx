@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { motion } from "framer-motion";
 import { RotateCcw } from "lucide-react";
 import { studyPlanApi } from "../api/studyPlanApi";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
+import { PAGE_ENTER, STAGGER_CONTAINER, STAGGER_ITEM } from "../../../lib/motion";
 
 /** Review-mistakes page: all wrong answers across attempts + retry-weak. */
 export default function MistakesPage() {
@@ -49,48 +51,55 @@ export default function MistakesPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t("studyPlan.mistakes.title")}</h1>
+    <motion.div {...PAGE_ENTER} className="mx-auto max-w-3xl rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 text-[#1E293B] sm:p-7">
+      <div className="anim-fade-up mb-4 flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-[#1E293B]">{t("studyPlan.mistakes.title")}</h1>
         <div className="flex gap-2">
           <Link to={`/dashboard/study-plans/${planId}`}>
             <Button variant="ghost" size="sm">{t("common.back", { defaultValue: "Back" })}</Button>
           </Link>
           {wrong.length > 0 && (
-            <Button size="sm" onClick={retryWrong}>
-              <RotateCcw className="h-4 w-4" /> {t("studyPlan.mistakes.retryWrong")}
+            <Button size="sm" className="group" onClick={retryWrong}>
+              <RotateCcw className="h-4 w-4 transition-transform duration-500 group-hover:-rotate-180" /> {t("studyPlan.mistakes.retryWrong")}
             </Button>
           )}
         </div>
       </div>
 
       {loading ? (
-        <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />)}</div>
+        <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="shimmer h-20 animate-pulse rounded-2xl border border-[#E2E8F0] bg-white" />)}</div>
       ) : wrong.length === 0 ? (
-        <Card className="p-10 text-center">
-          <p className="font-medium">{t("studyPlan.mistakes.emptyTitle")}</p>
-          <p className="mt-1 text-sm text-slate-500">{t("studyPlan.mistakes.emptyBody")}</p>
+        <Card className="anim-scale-in p-10 text-center">
+          <p className="font-medium text-[#1E293B]">{t("studyPlan.mistakes.emptyTitle")}</p>
+          <p className="mt-1 text-sm text-[#64748B]">{t("studyPlan.mistakes.emptyBody")}</p>
         </Card>
       ) : (
-        <div className="space-y-3">
+        <motion.div
+          variants={STAGGER_CONTAINER}
+          initial="hidden"
+          animate="visible"
+          className="space-y-3"
+        >
           {wrong.map((m, i) => (
-            <Card key={i} className="p-4">
+            <motion.div key={i} variants={STAGGER_ITEM}>
+            <Card interactive className="p-4">
               <div className="flex items-start gap-3">
                 <Badge tone="red">✗</Badge>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">{m.question?.prompt}</p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="text-sm font-medium text-[#1E293B]">{m.question?.prompt}</p>
+                  <p className="mt-1 text-xs text-[#64748B]">
                     {t("studyPlan.results.yourAnswer", { defaultValue: "Your answer" })}:{" "}
                     {JSON.stringify(m.chosen)} → {t("studyPlan.results.correctAnswer", { defaultValue: "Correct" })}:{" "}
                     {JSON.stringify(m.correct_answer)}
                   </p>
-                  {m.explanation && <p className="mt-1 text-xs text-slate-500">{m.explanation}</p>}
+                  {m.explanation && <p className="mt-1 text-xs text-[#64748B]">{m.explanation}</p>}
                 </div>
               </div>
             </Card>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       )}
-    </div>
+    </motion.div>
   );
 }

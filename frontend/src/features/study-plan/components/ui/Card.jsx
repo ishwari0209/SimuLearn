@@ -1,11 +1,11 @@
 import { cn } from "../../../../lib/utils";
 
-export function Card({ className = "", ...props }) {
+export function Card({ className = "", interactive = false, ...props }) {
   return (
     <div
       className={cn(
-        "rounded-2xl border border-slate-200 bg-white shadow-sm",
-        "dark:border-slate-800 dark:bg-slate-900",
+        "rounded-2xl border border-[#E2E8F0] bg-white text-[#1E293B] shadow-sm transition-[box-shadow,border-color,transform] duration-300",
+        interactive && "card-interactive",
         className,
       )}
       {...props}

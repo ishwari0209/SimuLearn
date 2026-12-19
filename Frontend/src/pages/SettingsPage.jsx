@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, Save, Shield, UserCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { authApi } from "../lib/api";
+import { ALERT_FADE, EASE_OUT } from "../lib/motion";
 
 const TUTOR_STYLES = [
   "Step-by-step explanations",
@@ -12,7 +13,7 @@ const TUTOR_STYLES = [
 ];
 
 export function SettingsPage() {
-  const { user, setUser, authMode } = useAuth();
+  const { user, setUser } = useAuth();
 
   const [form, setForm] = useState({
     full_name: user?.full_name || "",
@@ -123,35 +124,40 @@ export function SettingsPage() {
             {TUTOR_STYLES.map((style) => {
               const selected = form.preferred_style === style;
               return (
-                <button
+                <motion.button
                   key={style}
                   type="button"
+                  whileTap={{ scale: 0.985 }}
+                  transition={{ duration: 0.16, ease: EASE_OUT }}
                   onClick={() => setForm({ ...form, preferred_style: style })}
-                  className={`text-left px-4 py-3 rounded-xl border text-xs sm:text-sm font-medium transition-all cursor-pointer ${
+                  className={`text-left px-4 py-3 rounded-xl border text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer ${
                     selected
-                      ? "bg-teal-50 border-teal-600 text-teal-900"
-                      : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100"
+                      ? "bg-teal-50 border-teal-600 text-teal-900 shadow-xs"
+                      : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100 hover:border-stone-300"
                   }`}
                 >
                   {style}
-                </button>
+                </motion.button>
               );
             })}
           </div>
         </div>
 
-        {status.text && (
-          <div
-            className={`flex items-center gap-2 text-xs sm:text-sm px-4 py-3 rounded-xl border ${
-              status.type === "success"
-                ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                : "bg-rose-50 border-rose-200 text-rose-700"
-            }`}
-          >
-            {status.type === "success" && <CheckCircle2 className="w-4 h-4 shrink-0" />}
-            {status.text}
-          </div>
-        )}
+        <AnimatePresence>
+          {status.text && (
+            <motion.div
+              {...ALERT_FADE}
+              className={`flex items-center gap-2 text-xs sm:text-sm px-4 py-3 rounded-xl border ${
+                status.type === "success"
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  : "bg-rose-50 border-rose-200 text-rose-700"
+              }`}
+            >
+              {status.type === "success" && <CheckCircle2 className="w-4 h-4 shrink-0" />}
+              {status.text}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="pt-2 flex justify-end">
           <button
@@ -165,15 +171,18 @@ export function SettingsPage() {
         </div>
       </form>
 
-      <div className="bg-white rounded-2xl border border-stone-200/80 p-6 flex items-start gap-3.5">
+      <div className="card-interactive bg-white rounded-2xl border border-stone-200/80 p-6 flex items-start gap-3.5">
         <div className="w-9 h-9 rounded-xl bg-stone-100 text-stone-600 flex items-center justify-center shrink-0">
           <Shield className="w-4 h-4" />
         </div>
         <div className="text-xs sm:text-sm text-stone-600 space-y-1">
-          <p className="font-semibold text-stone-900">Authentication Status</p>
+          <p className="font-semibold text-stone-900">Account Sign-In</p>
           <p>
-            Signed in via <strong className="text-stone-800">{user?.auth_provider}</strong> (
-            {authMode === "firebase" ? "Firebase Auth + Admin SDK" : "Local Development Token Mode"}).
+            Signed in with{" "}
+            <strong className="text-stone-800">
+              {user?.auth_provider === "google" ? "Google" : "Email & Password"}
+            </strong>{" "}
+            ({user?.email}).
           </p>
         </div>
       </div>

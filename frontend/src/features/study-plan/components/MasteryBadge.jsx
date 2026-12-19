@@ -15,25 +15,27 @@ const LABELS = {
 export function MasteryBadge({ level = "not_started" }) {
   const tone = TONES[level] || "slate";
   const cls = {
-    slate: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
-    amber: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
-    indigo: "bg-sp-100 text-sp-700 dark:bg-sp-950 dark:text-sp-300",
-    green: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+    slate: "border border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]",
+    amber: "border border-amber-200 bg-amber-50 text-amber-800",
+    indigo: "border border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E]",
+    green: "border border-emerald-200 bg-emerald-50 text-emerald-700",
   }[tone];
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}`}
+      className={`anim-pop inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}`}
       title={`Mastery: ${LABELS[level] || level}`}
     >
       <span
         className={`h-1.5 w-1.5 rounded-full ${
+          level === "mastered" || level === "learning" ? "anim-pulse-ring " : ""
+        }${
           level === "mastered"
-            ? "bg-emerald-500"
+            ? "bg-emerald-600"
             : level === "practicing"
-              ? "bg-sp-500"
+              ? "bg-[#0F766E]"
               : level === "learning"
                 ? "bg-amber-500"
-                : "bg-slate-400"
+                : "bg-[#64748B]"
         }`}
       />
       {LABELS[level] || level}

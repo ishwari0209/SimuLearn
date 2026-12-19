@@ -43,8 +43,8 @@ export function FocusTimer({ onLog }) {
   };
 
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2 dark:border-slate-800 dark:bg-slate-900">
-      <span className="font-mono text-lg font-semibold tabular-nums" aria-live="polite">
+    <div className={`flex items-center gap-3 rounded-2xl border bg-white px-4 py-2 text-[#1E293B] shadow-sm transition-[border-color,box-shadow] duration-500 ${running ? "anim-pulse-ring border-[#0F766E]" : "border-[#E2E8F0]"}`}>
+      <span className="font-mono text-lg font-semibold tabular-nums text-[#1E293B]" aria-live="polite">
         {mm}:{ss}
       </span>
       {running ? (

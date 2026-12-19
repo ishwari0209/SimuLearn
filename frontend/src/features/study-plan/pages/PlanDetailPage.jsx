@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   DndContext,
   KeyboardSensor,
@@ -40,6 +41,7 @@ import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
 import { LANGUAGES, SM2_QUALITIES } from "../constants";
 import { STUDY_PLAN_FLAGS } from "../flags";
+import { ALERT_FADE, EASE_OUT, MODAL_BACKDROP, MODAL_PANEL, PAGE_ENTER, TAB_PANEL, SPRING_SNAPPY } from "../../../lib/motion";
 
 const TABS = [
   { id: "plan", icon: ListChecks },
@@ -185,35 +187,39 @@ export default function PlanDetailPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-4xl animate-pulse space-y-4">
-        <div className="h-8 w-64 rounded bg-slate-200 dark:bg-slate-800" />
-        <div className="h-40 rounded-2xl bg-slate-100 dark:bg-slate-800" />
-        <div className="h-64 rounded-2xl bg-slate-100 dark:bg-slate-800" />
+      <div className="mx-auto max-w-5xl rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 sm:p-7">
+        <div className="mx-auto max-w-4xl animate-pulse space-y-4">
+          <div className="h-8 w-64 rounded bg-[#E2E8F0]" />
+          <div className="h-40 rounded-2xl bg-white border border-[#E2E8F0]" />
+          <div className="h-64 rounded-2xl bg-white border border-[#E2E8F0]" />
+        </div>
       </div>
     );
   }
   if (error || !plan) {
     return (
-      <Card className="mx-auto max-w-lg p-8 text-center">
-        <p className="text-red-500">{error || t("studyPlan.detail.notFound")}</p>
-        <Link to="/dashboard/study-plans" className="mt-3 inline-block">
-          <Button variant="secondary">{t("studyPlan.detail.backToList")}</Button>
-        </Link>
-      </Card>
+      <div className="mx-auto max-w-5xl rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 sm:p-7">
+        <Card className="mx-auto max-w-lg p-8 text-center">
+          <p className="text-red-600">{error || t("studyPlan.detail.notFound")}</p>
+          <Link to="/dashboard/study-plans" className="mt-3 inline-block">
+            <Button variant="secondary">{t("studyPlan.detail.backToList")}</Button>
+          </Link>
+        </Card>
+      </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <motion.div {...PAGE_ENTER} className="mx-auto max-w-5xl rounded-3xl border border-[#E2E8F0] bg-[#F0FDFA] p-5 text-[#1E293B] sm:p-7">
       {/* header */}
-      <header className="mb-5 flex flex-wrap items-center gap-4">
+      <header className="anim-fade-up mb-5 flex flex-wrap items-center gap-4">
         <ProgressRing percent={plan.progress?.percent ?? 0} size={84} stroke={8} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <input
               value={plan.title}
               onChange={(e) => sp.renamePlan(e.target.value)}
-              className="w-full max-w-md rounded-lg bg-transparent px-1 text-xl font-bold focus-visible:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sp-500 dark:focus-visible:bg-slate-800 sm:text-2xl"
+              className="w-full max-w-md rounded-lg bg-transparent px-1 text-xl font-bold text-[#1E293B] focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] sm:text-2xl"
               aria-label={t("studyPlan.detail.titleLabel")}
             />
             <Badge tone="indigo">{LANGUAGES.find((l) => l.value === plan.language)?.label || plan.language}</Badge>
@@ -226,10 +232,10 @@ export default function PlanDetailPage() {
               </Badge>
             )}
           </div>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-[#64748B]">
             {plan.progress?.minutes_done ?? 0}/{plan.progress?.minutes_total ?? 0} {t("studyPlan.detail.minutes")}
             {" · "}
-            <span aria-live="polite" className={saveState === "error" ? "text-red-500" : "text-slate-400"}>
+            <span aria-live="polite" className={saveState === "error" ? "text-red-600" : "text-[#64748B]"}>
               {SAVE_LABEL[saveState]}
             </span>
           </p>
@@ -242,128 +248,192 @@ export default function PlanDetailPage() {
       </header>
 
       {/* behind-schedule banner */}
-      {behind > 0 && (
-        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200" role="alert">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span className="flex-1">{t("studyPlan.schedule.behindBanner", { count: behind })}</span>
-          <Button size="sm" variant="secondary" onClick={replan} disabled={replanning}>
-            <RefreshCcw className={`h-3.5 w-3.5 ${replanning ? "animate-spin" : ""}`} />
-            {t("studyPlan.schedule.replan")}
-          </Button>
-        </div>
-      )}
+      <AnimatePresence>
+        {behind > 0 && (
+          <motion.div
+            {...ALERT_FADE}
+            className="mb-4 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+            role="alert"
+          >
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
+            <span className="flex-1">{t("studyPlan.schedule.behindBanner", { count: behind })}</span>
+            <Button size="sm" variant="secondary" onClick={replan} disabled={replanning}>
+              <RefreshCcw className={`h-3.5 w-3.5 ${replanning ? "animate-spin" : ""}`} />
+              {t("studyPlan.schedule.replan")}
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* tabs */}
-      <nav className="mb-4 flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="tablist">
+      <nav className="anim-fade-up mb-4 flex gap-1 overflow-x-auto rounded-xl border border-[#E2E8F0] bg-white p-1" style={{ "--d": "120ms" }} role="tablist">
         {TABS.map(({ id, icon: Icon }) => (
           <button
             key={id}
             role="tab"
             aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium ${
+            className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200 active:scale-95 ${
               tab === id
-                ? "bg-white text-sp-700 shadow-sm dark:bg-slate-900 dark:text-sp-300"
-                : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
+                ? "text-white"
+                : "text-[#64748B] hover:bg-[#F0FDFA] hover:text-[#1E293B]"
             }`}
           >
-            <Icon className="h-4 w-4" /> {t(`studyPlan.tabs.${id}`)}
+            {tab === id && (
+              <motion.span
+                layoutId="plan-detail-tab-pill"
+                transition={SPRING_SNAPPY}
+                className="absolute inset-0 rounded-lg bg-[#0F766E] shadow-sm"
+              />
+            )}
+            <Icon className="relative z-10 h-4 w-4 transition-transform duration-300 group-hover:scale-110" />
+            <span className="relative z-10">{t(`studyPlan.tabs.${id}`)}</span>
           </button>
         ))}
       </nav>
 
-      {tab === "plan" && (
-        <div className="space-y-4">
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-            <SortableContext items={plan.topics.map((t) => t.id)} strategy={verticalListSortingStrategy}>
-              {plan.topics.map((topic, i) => (
-                <TopicCard
-                  key={topic.id}
-                  topic={topic}
-                  index={i}
-                  total={plan.topics.length}
-                  plan={plan}
-                  onToggleTask={sp.toggleTask}
-                  onUpdateTopic={sp.updateTopic}
-                  onAddTask={sp.addTask}
-                  onRemoveTask={sp.removeTask}
-                  onRemoveTopic={sp.removeTopic}
-                  onReorderTasks={sp.reorderTasks}
-                  onMoveTopic={(from, to) => sp.reorderTopics(from, to)}
-                  onQuiz={(tp) => startQuiz(tp, "practice")}
-                  onNotes={openNotes}
-                  onRemedial={openRemedial}
-                />
-              ))}
-            </SortableContext>
-          </DndContext>
-          <Button variant="secondary" onClick={sp.addTopic}>
-            + {t("studyPlan.detail.addTopic")}
-          </Button>
-        </div>
-      )}
+      <AnimatePresence mode="wait">
+        {tab === "plan" && (
+          <motion.div
+            key="tab-plan"
+            {...TAB_PANEL}
+            className="space-y-4"
+          >
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+              <SortableContext items={plan.topics.map((t) => t.id)} strategy={verticalListSortingStrategy}>
+                {plan.topics.map((topic, i) => (
+                  <TopicCard
+                    key={topic.id}
+                    topic={topic}
+                    index={i}
+                    total={plan.topics.length}
+                    plan={plan}
+                    onToggleTask={sp.toggleTask}
+                    onUpdateTopic={sp.updateTopic}
+                    onAddTask={sp.addTask}
+                    onRemoveTask={sp.removeTask}
+                    onRemoveTopic={sp.removeTopic}
+                    onReorderTasks={sp.reorderTasks}
+                    onMoveTopic={(from, to) => sp.reorderTopics(from, to)}
+                    onQuiz={(tp) => startQuiz(tp, "practice")}
+                    onNotes={openNotes}
+                    onRemedial={openRemedial}
+                  />
+                ))}
+              </SortableContext>
+            </DndContext>
+            <Button variant="secondary" onClick={sp.addTopic}>
+              + {t("studyPlan.detail.addTopic")}
+            </Button>
+          </motion.div>
+        )}
 
-      {tab === "schedule" && (
-        <ScheduleView schedule={schedule} onReplan={replan} replanning={replanning} />
-      )}
+        {tab === "schedule" && (
+          <motion.div
+            key="tab-schedule"
+            {...TAB_PANEL}
+          >
+            <ScheduleView schedule={schedule} onReplan={replan} replanning={replanning} />
+          </motion.div>
+        )}
 
-      {tab === "quizzes" && <QuizzesPanel plan={plan} attempts={attempts} onStart={startQuiz} planId={planId} />}
+        {tab === "quizzes" && (
+          <motion.div
+            key="tab-quizzes"
+            {...TAB_PANEL}
+          >
+            <QuizzesPanel plan={plan} attempts={attempts} onStart={startQuiz} planId={planId} />
+          </motion.div>
+        )}
 
-      {tab === "flashcards" && (
-        <FlashcardsPanel plan={plan} planId={planId} />
-      )}
+        {tab === "flashcards" && (
+          <motion.div
+            key="tab-flashcards"
+            {...TAB_PANEL}
+          >
+            <FlashcardsPanel plan={plan} planId={planId} />
+          </motion.div>
+        )}
 
-      {tab === "insights" && <InsightsPanel plan={plan} planId={planId} gamification={gamification} attempts={attempts} onExport={exportFile} />}
+        {tab === "insights" && (
+          <motion.div
+            key="tab-insights"
+            {...TAB_PANEL}
+          >
+            <InsightsPanel plan={plan} planId={planId} gamification={gamification} attempts={attempts} onExport={exportFile} />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* notes modal */}
-      {notesFor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
-          <Card className="max-h-[80vh] w-full max-w-2xl overflow-y-auto p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-semibold">{t("studyPlan.notes.title", { topic: notesFor.topic.title })}</h3>
-              <Button size="sm" variant="ghost" onClick={() => setNotesFor(null)}>{t("common.close", { defaultValue: "Close" })}</Button>
-            </div>
-            {notesFor.loading ? (
-              <p className="animate-pulse text-sm text-slate-500">{t("studyPlan.notes.generating")}</p>
-            ) : notesFor.markdown ? (
-              <div className="prose prose-sm max-w-none dark:prose-invert">
-                <ReactMarkdown>{notesFor.markdown}</ReactMarkdown>
-              </div>
-            ) : (
-              <p className="text-sm text-slate-500">{t("studyPlan.notes.failed")}</p>
-            )}
-          </Card>
-        </div>
-      )}
+      <AnimatePresence>
+        {notesFor && (
+          <motion.div
+            key="notes-modal-backdrop"
+            {...MODAL_BACKDROP}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
+            role="dialog"
+            aria-modal="true"
+          >
+            <motion.div {...MODAL_PANEL} className="w-full max-w-2xl">
+              <Card className="max-h-[80vh] w-full overflow-y-auto p-5">
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="font-semibold text-[#1E293B]">{t("studyPlan.notes.title", { topic: notesFor.topic.title })}</h3>
+                  <Button size="sm" variant="ghost" onClick={() => setNotesFor(null)}>{t("common.close", { defaultValue: "Close" })}</Button>
+                </div>
+                {notesFor.loading ? (
+                  <p className="animate-pulse text-sm text-[#64748B]">{t("studyPlan.notes.generating")}</p>
+                ) : notesFor.markdown ? (
+                  <div className="prose prose-sm max-w-none text-[#1E293B] [&_code]:rounded [&_code]:bg-[#F0FDFA] [&_code]:px-1 [&_code]:text-[#0F766E]">
+                    <ReactMarkdown>{notesFor.markdown}</ReactMarkdown>
+                  </div>
+                ) : (
+                  <p className="text-sm text-[#64748B]">{t("studyPlan.notes.failed")}</p>
+                )}
+              </Card>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* remedial modal */}
-      {remedialFor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
-          <Card className="w-full max-w-md p-5">
-            <h3 className="font-semibold">{t("studyPlan.remedial.title", { topic: remedialFor.title })}</h3>
-            {!remedialTasks ? (
-              <p className="mt-3 animate-pulse text-sm text-slate-500">{t("studyPlan.remedial.generating")}</p>
-            ) : (
-              <>
-                <ul className="mt-3 space-y-2 text-sm">
-                  {remedialTasks.map((tk, i) => (
-                    <li key={i} className="flex items-center gap-2">
-                      <Badge tone="indigo">{tk.type}</Badge>
-                      <span className="flex-1">{tk.title}</span>
-                      <span className="text-xs text-slate-400">{tk.est_minutes} min</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-4 flex gap-2">
-                  <Button size="sm" onClick={insertRemedial}>{t("studyPlan.remedial.insert")}</Button>
-                  <Button size="sm" variant="ghost" onClick={() => { setRemedialFor(null); setRemedialTasks(null); }}>{t("common.cancel")}</Button>
-                </div>
-              </>
-            )}
-          </Card>
-        </div>
-      )}
-    </div>
+      <AnimatePresence>
+        {remedialFor && (
+          <motion.div
+            key="remedial-modal-backdrop"
+            {...MODAL_BACKDROP}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
+            role="dialog"
+            aria-modal="true"
+          >
+            <motion.div {...MODAL_PANEL} className="w-full max-w-md">
+              <Card className="w-full p-5">
+                <h3 className="font-semibold text-[#1E293B]">{t("studyPlan.remedial.title", { topic: remedialFor.title })}</h3>
+                {!remedialTasks ? (
+                  <p className="mt-3 animate-pulse text-sm text-[#64748B]">{t("studyPlan.remedial.generating")}</p>
+                ) : (
+                  <>
+                    <ul className="mt-3 space-y-2 text-sm">
+                      {remedialTasks.map((tk, i) => (
+                        <li key={i} className="flex items-center gap-2 text-[#1E293B]">
+                          <Badge tone="indigo">{tk.type}</Badge>
+                          <span className="flex-1">{tk.title}</span>
+                          <span className="text-xs text-[#64748B]">{tk.est_minutes} min</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-4 flex gap-2">
+                      <Button size="sm" onClick={insertRemedial}>{t("studyPlan.remedial.insert")}</Button>
+                      <Button size="sm" variant="ghost" onClick={() => { setRemedialFor(null); setRemedialTasks(null); }}>{t("common.cancel")}</Button>
+                    </div>
+                  </>
+                )}
+              </Card>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
   );
 }
 
@@ -372,16 +442,16 @@ function QuizzesPanel({ plan, attempts, onStart, planId }) {
   const navigate = useNavigate();
   const [mode, setMode] = useState("practice");
   return (
-    <div className="space-y-4">
+    <div className="stagger space-y-4">
       <Card className="p-4">
         <div className="flex flex-wrap items-center gap-3">
-          <h3 className="font-semibold">{t("studyPlan.quizzes.newQuiz")}</h3>
-          <div className="flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+          <h3 className="font-semibold text-[#1E293B]">{t("studyPlan.quizzes.newQuiz")}</h3>
+          <div className="flex gap-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-1">
             {["practice", "test"].map((m) => (
               <button
                 key={m}
                 onClick={() => setMode(m)}
-                className={`rounded-md px-3 py-1 text-sm ${mode === m ? "bg-white font-medium shadow-sm dark:bg-slate-900" : "text-slate-500"}`}
+                className={`rounded-md px-3 py-1 text-sm font-medium transition-colors ${mode === m ? "bg-[#0F766E] text-white shadow-sm" : "text-[#64748B] hover:bg-white hover:text-[#1E293B]"}`}
               >
                 {t(`studyPlan.quizzes.${m}`)}
               </button>
@@ -397,7 +467,7 @@ function QuizzesPanel({ plan, attempts, onStart, planId }) {
             {t("studyPlan.quizzes.wholePlan")}
           </Button>
         </div>
-        <p className="mt-2 text-xs text-slate-400">
+        <p className="mt-2 text-xs text-[#64748B]">
           {mode === "practice" ? t("studyPlan.quizzes.practiceHint") : t("studyPlan.quizzes.testHint")}
         </p>
       </Card>
@@ -405,10 +475,10 @@ function QuizzesPanel({ plan, attempts, onStart, planId }) {
       {plan.topics.map((topic) => (
         <Card key={topic.id} className="flex flex-wrap items-center gap-3 p-4">
           <div className="min-w-0 flex-1">
-            <p className="font-medium">{topic.title}</p>
-            <p className="text-xs text-slate-400">
+            <p className="font-medium text-[#1E293B]">{topic.title}</p>
+            <div className="mt-1">
               <MasteryBadge level={topic.mastery} />
-            </p>
+            </div>
           </div>
           <Button size="sm" variant="secondary" onClick={() => onStart(topic, mode)}>
             {t("studyPlan.quizzes.startTopic")}
@@ -418,15 +488,15 @@ function QuizzesPanel({ plan, attempts, onStart, planId }) {
 
       {attempts.length > 0 && (
         <Card className="p-4">
-          <h3 className="mb-2 font-semibold">{t("studyPlan.quizzes.history")}</h3>
-          <ul className="space-y-1 text-sm">
+          <h3 className="mb-2 font-semibold text-[#1E293B]">{t("studyPlan.quizzes.history")}</h3>
+          <ul className="stagger space-y-1.5 text-sm">
             {attempts.slice(0, 10).map((a) => (
               <li key={a.id} className="flex items-center gap-3">
                 <Badge tone={a.accuracy >= 0.7 ? "green" : a.accuracy >= 0.5 ? "amber" : "red"}>
                   {Math.round(a.accuracy * 100)}%
                 </Badge>
-                <span className="text-slate-500">{a.mode}</span>
-                <span className="ml-auto text-xs text-slate-400">
+                <span className="text-[#64748B]">{a.mode}</span>
+                <span className="ml-auto text-xs text-[#64748B]">
                   {a.submitted_at ? new Date(a.submitted_at).toLocaleDateString() : ""}
                 </span>
               </li>
@@ -486,11 +556,11 @@ function FlashcardsPanel({ plan, planId }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="stagger space-y-4">
       <Card className="flex items-center justify-between p-4">
         <div>
-          <h3 className="font-semibold">{t("studyPlan.flashcards.title")}</h3>
-          <p className="text-sm text-slate-500">
+          <h3 className="font-semibold text-[#1E293B]">{t("studyPlan.flashcards.title")}</h3>
+          <p className="text-sm text-[#64748B]">
             {dueCount ?? "…"} {t("studyPlan.flashcards.dueToday")}
           </p>
         </div>
@@ -501,25 +571,45 @@ function FlashcardsPanel({ plan, planId }) {
           <button
             type="button"
             onClick={() => setFlipped((f) => !f)}
-            className="min-h-40 w-full rounded-2xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-700 dark:bg-slate-800"
+            className="min-h-40 w-full rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 text-[#1E293B] transition-all duration-200 hover:border-[#0F766E] hover:bg-[#F0FDFA]/60 active:scale-[0.99]"
             aria-label={t("studyPlan.flashcards.flip")}
           >
-            <p className="font-medium">{cards[current]?.front}</p>
-            {flipped && <p className="mt-3 text-sm text-slate-500">{cards[current]?.back}</p>}
+            <p className="font-medium text-[#1E293B]">{cards[current]?.front}</p>
+            <AnimatePresence>
+              {flipped && (
+                <motion.p
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2, ease: EASE_OUT }}
+                  className="mt-3 border-t border-[#E2E8F0] pt-3 text-sm text-[#64748B]"
+                >
+                  {cards[current]?.back}
+                </motion.p>
+              )}
+            </AnimatePresence>
           </button>
-          {flipped && (
-            <div className="mt-4 flex justify-center gap-2">
-              {SM2_QUALITIES.map((q) => (
-                <Button key={q.value} size="sm" variant={q.value >= 4 ? "primary" : "secondary"} onClick={() => review(q.value)}>
-                  {t(`studyPlan.flashcards.${q.label.toLowerCase()}`, { defaultValue: q.label })}
-                </Button>
-              ))}
-            </div>
-          )}
+          <AnimatePresence>
+            {flipped && (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2, ease: EASE_OUT }}
+                className="mt-4 flex justify-center gap-2"
+              >
+                {SM2_QUALITIES.map((q) => (
+                  <Button key={q.value} size="sm" variant={q.value >= 4 ? "primary" : "secondary"} onClick={() => review(q.value)}>
+                    {t(`studyPlan.flashcards.${q.label.toLowerCase()}`, { defaultValue: q.label })}
+                  </Button>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </Card>
       )}
 
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="stagger grid gap-2 sm:grid-cols-2">
         {plan.topics.map((topic) => (
           <Card key={topic.id} className="flex items-center justify-between p-3">
             <span className="truncate text-sm font-medium">{topic.title}</span>
@@ -546,15 +636,15 @@ function InsightsPanel({ plan, planId, gamification, attempts, onExport }) {
   const lastResult = attempts[0];
 
   return (
-    <div className="space-y-4">
+    <div className="stagger space-y-4">
       <StreakCard gamification={gamification} />
 
       <Card className="p-4">
-        <h3 className="mb-3 font-semibold">{t("studyPlan.insights.mastery")}</h3>
+        <h3 className="mb-3 font-semibold text-[#1E293B]">{t("studyPlan.insights.mastery")}</h3>
         <div className="flex flex-wrap gap-2">
           {plan.topics.map((tp) => (
-            <div key={tp.id} className="flex items-center gap-2 rounded-xl border border-slate-100 px-3 py-2 dark:border-slate-800">
-              <span className="max-w-40 truncate text-sm">{tp.title}</span>
+            <div key={tp.id} className="flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
+              <span className="max-w-40 truncate text-sm text-[#1E293B]">{tp.title}</span>
               <MasteryBadge level={tp.mastery} />
             </div>
           ))}
@@ -563,8 +653,8 @@ function InsightsPanel({ plan, planId, gamification, attempts, onExport }) {
 
       {lastResult && (
         <Card className="p-4">
-          <h3 className="mb-2 font-semibold">{t("studyPlan.insights.lastQuiz")}</h3>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <h3 className="mb-2 font-semibold text-[#1E293B]">{t("studyPlan.insights.lastQuiz")}</h3>
+          <p className="text-sm text-[#64748B]">
             {Math.round((lastResult.accuracy || 0) * 100)}% · {lastResult.total_questions} {t("studyPlan.insights.questions")}
           </p>
           <Link to={`/dashboard/study-plans/${planId}/mistakes`} className="mt-2 inline-block">
@@ -584,12 +674,12 @@ function InsightsPanel({ plan, planId, gamification, attempts, onExport }) {
 
       {STUDY_PLAN_FLAGS.planVersions && versions.length > 1 && (
         <Card className="p-4">
-          <h3 className="mb-2 font-semibold">{t("studyPlan.insights.versions")}</h3>
+          <h3 className="mb-2 font-semibold text-[#1E293B]">{t("studyPlan.insights.versions")}</h3>
           <ul className="space-y-1 text-sm">
             {versions.slice(0, 5).map((v) => (
-              <li key={v.version} className="flex items-center gap-3">
-                <span>v{v.version}</span>
-                <span className="text-slate-400">{v.title}</span>
+              <li key={v.version} className="flex items-center gap-3 text-[#1E293B]">
+                <span className="font-medium">v{v.version}</span>
+                <span className="text-[#64748B]">{v.title}</span>
                 <Button
                   size="sm"
                   variant="ghost"

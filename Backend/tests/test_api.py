@@ -43,7 +43,6 @@ def test_health_and_contact(client: TestClient):
     body = res.json()
     assert body["status"] == "ok"
     assert body["database"] == "mongodb"
-    assert body["demo_auth_enabled"] is True
 
     contact = client.post(
         "/api/contact",
@@ -144,3 +143,58 @@ def test_auth_dashboard_profile_and_contextual_chat(client: TestClient):
     delete_res = client.delete(f"/api/chat/conversations/{conv_id}", headers=headers)
     assert delete_res.status_code == 204
     assert client.get(f"/api/chat/conversations/{conv_id}", headers=headers).status_code == 404
+
+
+def test_study_plan_router_integration(client: TestClient, monkeypatch):
+    from app.study_plan.ai.client import reset_ai_client
+
+    monkeypatch.setenv("STUDYPLAN_MOCK_AI", "true")
+    monkeypatch.setenv("AUTH_DEV_BYPASS", "false")
+    reset_ai_client()
+
+    # Unauthenticated call to study-plan endpoint should be rejected
+    assert client.get("/api/v1/study-plans").status_code == 401
+
+    reg = client.post(
+        "/api/auth/register",
+        json={
+            "email": "planner@simulearn.edu",
+            "password": "password123",
+            "full_name": "Priya Sharma",
+            "grade_or_major": "Data Science",
+        },
+    )
+    assert reg.status_code == 201
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    # Generate a study plan via mock AI background job
+    gen = client.post(
+        "/api/v1/study-plans/generate",
+        headers=headers,
+        json={
+            "source": {"type": "topic", "topic": "Linear Algebra"},
+            "level": "beginner",
+            "language": "en",
+            "daily_minutes": 45,
+            "study_days": [0, 1, 2, 3, 4],
+        },
+    )
+    assert gen.status_code == 202
+    job_id = gen.json()["job_id"]
+
+    job = client.get(f"/api/v1/jobs/{job_id}", headers=headers)
+    assert job.status_code == 200
+    assert job.json()["status"] == "succeeded"
+    plan_id = job.json()["result_ref"]["plan_id"]
+    assert plan_id
+
+    plans = client.get("/api/v1/study-plans", headers=headers)
+    assert plans.status_code == 200
+    assert plans.json()["total"] == 1
+
+    today = client.get("/api/v1/study-plans/today-tasks", headers=headers)
+    assert today.status_code == 200
+
+    gam = client.get("/api/v1/gamification/me", headers=headers)
+    assert gam.status_code == 200
+    assert "xp" in gam.json()

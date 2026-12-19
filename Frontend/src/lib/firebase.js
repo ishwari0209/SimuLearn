@@ -10,18 +10,23 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID || "",
 };
 
-export const isFirebaseEnabled = Boolean(
+export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.authDomain
 );
 
 let auth = null;
-let googleProvider = null;
 
-if (isFirebaseEnabled) {
+if (isFirebaseConfigured) {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app);
-  googleProvider = new GoogleAuthProvider();
-  googleProvider.setCustomParameters({ prompt: "select_account" });
 }
 
-export { auth, googleProvider };
+export function createGoogleProvider() {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  return provider;
+}
+
+export const googleProvider = isFirebaseConfigured ? createGoogleProvider() : null;
+
+export { auth };

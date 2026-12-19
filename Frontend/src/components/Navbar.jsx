@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { GraduationCap, Menu, X, ArrowRight } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { EASE_OUT } from "../lib/motion";
 
 const navSections = [
   { label: "Home", id: "home" },
@@ -30,14 +31,19 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 backdrop-blur-lg bg-white/85 border-b border-stone-200/80">
+    <motion.header
+      initial={{ y: -64, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.55, ease: EASE_OUT }}
+      className="sticky top-0 z-40 backdrop-blur-lg bg-white/85 border-b border-stone-200/80"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         <Link
           to="/"
           onClick={() => handleSectionClick("home")}
           className="flex items-center gap-2.5 group"
         >
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 flex items-center justify-center text-white shadow-sm group-hover:shadow-teal-200 transition-shadow">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 flex items-center justify-center text-white shadow-sm group-hover:shadow-teal-200 group-hover:-rotate-6 group-hover:scale-110 transition-all duration-300">
             <GraduationCap className="w-5 h-5" />
           </div>
           <span className="font-display font-bold text-xl tracking-tight text-stone-900">
@@ -52,7 +58,7 @@ export function Navbar() {
               key={item.id}
               type="button"
               onClick={() => handleSectionClick(item.id)}
-              className="text-sm font-medium text-stone-600 hover:text-teal-700 transition-colors cursor-pointer"
+              className="relative py-1 text-sm font-medium text-stone-600 hover:text-teal-700 transition-colors duration-200 cursor-pointer after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-0.5 after:w-0 hover:after:w-full after:bg-teal-700 after:transition-all after:duration-200"
             >
               {item.label}
             </button>
@@ -105,6 +111,7 @@ export function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22, ease: EASE_OUT }}
             className="md:hidden overflow-hidden bg-white border-b border-stone-200"
           >
             <div className="px-4 py-4 space-y-2">
@@ -150,6 +157,6 @@ export function Navbar() {
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+    </motion.header>
   );
 }

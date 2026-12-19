@@ -3,7 +3,7 @@ import { Loader2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export function ProtectedRoute({ children }) {
-  const { user, loading } = useAuth();
+  const { user, loading, pendingVerification } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -16,6 +16,9 @@ export function ProtectedRoute({ children }) {
   }
 
   if (!user) {
+    if (pendingVerification) {
+      return <Navigate to="/verify-otp" replace />;
+    }
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 

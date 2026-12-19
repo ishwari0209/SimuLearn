@@ -1,8 +1,9 @@
 import { useRef } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { EASE_OUT } from "../lib/motion";
 
 /** Wraps children in a perspective container that tilts toward the cursor. */
-export function Tilt3D({ children, max = 10, className = "" }) {
+export function Tilt3D({ children, max = 10, className = "", revealX = null }) {
   const ref = useRef(null);
   const px = useMotionValue(0);
   const py = useMotionValue(0);
@@ -23,12 +24,20 @@ export function Tilt3D({ children, max = 10, className = "" }) {
   };
 
   return (
-    <div
+    <motion.div
       ref={ref}
       onMouseMove={onMove}
       onMouseLeave={onLeave}
       className={className}
       style={{ perspective: 1200 }}
+      {...(revealX !== null
+        ? {
+            initial: { opacity: 0, x: revealX, scale: 0.94 },
+            whileInView: { opacity: 1, x: 0, scale: 1 },
+            viewport: { once: true, amount: 0.25 },
+            transition: { duration: 0.8, delay: 0.1, ease: EASE_OUT },
+          }
+        : {})}
     >
       <motion.div
         style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
@@ -36,6 +45,6 @@ export function Tilt3D({ children, max = 10, className = "" }) {
       >
         {children}
       </motion.div>
-    </div>
+    </motion.div>
   );
 }

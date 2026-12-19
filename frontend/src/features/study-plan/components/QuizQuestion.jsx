@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, XCircle, ChevronRight, Flag, Bookmark } from "lucide-react";
 import { HintPanel, ConfidencePicker } from "./HintPanel";
 import { Button } from "./ui/Button";
 import { Badge } from "./ui/Badge";
+import { ALERT_FADE } from "../../../lib/motion";
 
 /**
  * Renders one quiz question and collects the answer.
@@ -39,7 +41,7 @@ export function QuizQuestion({ question, mode, onPracticeAnswer, onRecord, onNex
   const canSubmit = value !== null && value !== "" && !checked;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 text-[#1E293B] shadow-sm">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Badge tone={question.difficulty === "hard" ? "red" : question.difficulty === "easy" ? "green" : "amber"}>
           {question.difficulty}
@@ -50,15 +52,15 @@ export function QuizQuestion({ question, mode, onPracticeAnswer, onRecord, onNex
           type="button"
           onClick={() => setBookmarked((b) => !b)}
           aria-label={t("studyPlan.quizzes.bookmark", { defaultValue: "Bookmark question" })}
-          className="ml-auto rounded-md p-1 text-slate-400 hover:text-amber-500"
+          className="ml-auto rounded-md p-1 text-[#64748B] transition-transform duration-200 hover:scale-125 hover:bg-[#F0FDFA] hover:text-amber-600 active:scale-90"
         >
-          <Bookmark className={`h-4 w-4 ${bookmarked ? "fill-amber-400 text-amber-400" : ""}`} />
+          <Bookmark className={`h-4 w-4 ${bookmarked ? "fill-amber-400 text-amber-500" : ""}`} />
         </button>
       </div>
 
-      <p className="text-base font-medium text-slate-900 dark:text-slate-100">{question.prompt}</p>
+      <p className="text-base font-medium text-[#1E293B]">{question.prompt}</p>
       {question.code && (
-        <pre className="mt-2 overflow-x-auto rounded-xl bg-slate-900 p-3 text-sm text-slate-100">
+        <pre className="mt-2 overflow-x-auto rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-sm text-[#1E293B]">
           {question.code}
         </pre>
       )}
@@ -70,10 +72,10 @@ export function QuizQuestion({ question, mode, onPracticeAnswer, onRecord, onNex
             return (
               <label
                 key={i}
-                className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm transition-colors ${
+                className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm text-[#1E293B] transition-all duration-200 hover:translate-x-1 active:scale-[0.985] ${
                   selected
-                    ? "border-sp-500 bg-sp-50 dark:bg-sp-950"
-                    : "border-slate-200 hover:border-slate-300 dark:border-slate-700"
+                    ? "border-[#0F766E] bg-[#F0FDFA] font-medium shadow-xs"
+                    : "border-[#E2E8F0] bg-white hover:border-[#99F6E4] hover:bg-[#F0FDFA]/50"
                 }`}
               >
                 <input
@@ -90,7 +92,7 @@ export function QuizQuestion({ question, mode, onPracticeAnswer, onRecord, onNex
                       setValue(i);
                     }
                   }}
-                  className="h-4 w-4 accent-sp-600"
+                  className="h-4 w-4 border-[#CBD5E1] accent-[#0F766E]"
                 />
                 {opt}
               </label>
@@ -100,10 +102,10 @@ export function QuizQuestion({ question, mode, onPracticeAnswer, onRecord, onNex
           [true, false].map((v) => (
             <label
               key={String(v)}
-              className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm ${
+              className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm text-[#1E293B] transition-all duration-200 hover:translate-x-1 active:scale-[0.985] ${
                 value === v
-                  ? "border-sp-500 bg-sp-50 dark:bg-sp-950"
-                  : "border-slate-200 dark:border-slate-700"
+                  ? "border-[#0F766E] bg-[#F0FDFA] font-medium shadow-xs"
+                  : "border-[#E2E8F0] bg-white hover:border-[#99F6E4] hover:bg-[#F0FDFA]/50"
               }`}
             >
               <input
@@ -111,13 +113,13 @@ export function QuizQuestion({ question, mode, onPracticeAnswer, onRecord, onNex
                 name={`q-${question.id}`}
                 checked={value === v}
                 onChange={() => setValue(v)}
-                className="h-4 w-4 accent-sp-600"
+                className="h-4 w-4 border-[#CBD5E1] accent-[#0F766E]"
               />
               {v ? "True" : "False"}
             </label>
           ))
         ) : question.type === "match" ? (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-[#64748B]">
             {t("studyPlan.quizzes.matchHint", { defaultValue: "Match each item — enter 'left=right' pairs, comma separated." })}
           </p>
         ) : (
@@ -132,7 +134,7 @@ export function QuizQuestion({ question, mode, onPracticeAnswer, onRecord, onNex
                   ? t("studyPlan.quizzes.codePlaceholder", { defaultValue: "What does this code output?" })
                   : t("studyPlan.quizzes.answerPlaceholder", { defaultValue: "Your answer" })
             }
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sp-500 dark:border-slate-700 dark:bg-slate-950"
+            className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#1E293B] placeholder:text-[#64748B]/70 focus-visible:border-[#0F766E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]/25"
           />
         )}
         {question.type === "match" && (
@@ -140,7 +142,7 @@ export function QuizQuestion({ question, mode, onPracticeAnswer, onRecord, onNex
             value={typeof value === "string" ? value : ""}
             onChange={(e) => setValue(e.target.value)}
             placeholder="a=1, b=2"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+            className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#1E293B] placeholder:text-[#64748B]/70 focus-visible:border-[#0F766E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]/25"
           />
         )}
       </div>
@@ -155,31 +157,34 @@ export function QuizQuestion({ question, mode, onPracticeAnswer, onRecord, onNex
         />
       </div>
 
-      {shownFeedback && (
-        <div
-          className={`mt-4 rounded-xl p-3 text-sm ${
-            shownFeedback.correct
-              ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
-              : "bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200"
-          }`}
-          role="status"
-        >
-          <div className="flex items-center gap-2 font-medium">
-            {shownFeedback.correct ? (
-              <CheckCircle2 className="h-4 w-4" />
-            ) : (
-              <XCircle className="h-4 w-4" />
+      <AnimatePresence>
+        {shownFeedback && (
+          <motion.div
+            {...ALERT_FADE}
+            className={`mt-4 rounded-xl border p-3 text-sm ${
+              shownFeedback.correct
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                : "border-red-200 bg-red-50 text-red-800"
+            }`}
+            role="status"
+          >
+            <div className="flex items-center gap-2 font-medium">
+              {shownFeedback.correct ? (
+                <CheckCircle2 className="anim-pop h-4 w-4" />
+              ) : (
+                <XCircle className="anim-shake h-4 w-4" />
+              )}
+              {shownFeedback.correct ? t("studyPlan.quizzes.correct") : t("studyPlan.quizzes.incorrect")}
+            </div>
+            <p className="mt-1">{shownFeedback.explanation}</p>
+            {!shownFeedback.correct && shownFeedback.correct_answer != null && (
+              <p className="mt-1 font-medium">
+                {t("studyPlan.quizzes.correctAnswer")}: {String(shownFeedback.correct_answer)}
+              </p>
             )}
-            {shownFeedback.correct ? t("studyPlan.quizzes.correct") : t("studyPlan.quizzes.incorrect")}
-          </div>
-          <p className="mt-1">{shownFeedback.explanation}</p>
-          {!shownFeedback.correct && shownFeedback.correct_answer != null && (
-            <p className="mt-1 font-medium">
-              {t("studyPlan.quizzes.correctAnswer")}: {String(shownFeedback.correct_answer)}
-            </p>
-          )}
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="mt-4 flex items-center justify-between">
         <Button
@@ -200,7 +205,7 @@ export function QuizQuestion({ question, mode, onPracticeAnswer, onRecord, onNex
           <ChevronRight className="h-4 w-4" />
         </Button>
         {mode === "test" && !isLast && (
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-[#64748B]">
             {t("studyPlan.quizzes.testHint", { defaultValue: "Answers are graded at the end" })}
           </span>
         )}
@@ -208,11 +213,10 @@ export function QuizQuestion({ question, mode, onPracticeAnswer, onRecord, onNex
       {/* report bad question (P2-ish, UI only) */}
       <button
         type="button"
-        className="mt-2 flex items-center gap-1 text-xs text-slate-400 hover:text-red-500"
+        className="mt-2 flex items-center gap-1 text-xs text-[#64748B] hover:text-red-600"
       >
         <Flag className="h-3 w-3" /> {t("studyPlan.quizzes.report", { defaultValue: "Report bad question" })}
       </button>
     </div>
   );
 }
-

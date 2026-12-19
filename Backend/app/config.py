@@ -25,27 +25,43 @@ class Settings:
     mongodb_uri: str
     mongodb_db_name: str
     cors_origins: tuple[str, ...]
+    resend_api_key: str = ""
+    resend_from_email: str = ""
+    resend_from_name: str = "SimuLearn"
+    otp_hash_secret: str = ""
+
+
+def _clean_env(name: str, default: str = "") -> str:
+    val = os.getenv(name, default).strip()
+    if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
+        val = val[1:-1].strip()
+    return val
 
 
 def get_settings() -> Settings:
     """Return fresh settings snapshot (useful when tests override env vars)."""
+    demo_secret = _clean_env("DEMO_AUTH_SECRET", "simulearn-local-dev-secret") or "simulearn-local-dev-secret"
     return Settings(
-        firebase_credentials_path=os.getenv("FIREBASE_CREDENTIALS_PATH", "").strip(),
-        firebase_project_id=os.getenv("FIREBASE_PROJECT_ID", "").strip(),
-        allow_demo_auth=os.getenv("ALLOW_DEMO_AUTH", "true").lower() in ("1", "true", "yes"),
-        demo_auth_secret=os.getenv("DEMO_AUTH_SECRET", "simulearn-local-dev-secret"),
-        gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip(),
-        openai_api_key=os.getenv("OPENAI_API_KEY", "").strip(),
-        openai_model=os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip(),
-        mongodb_uri=os.getenv("MONGODB_URI", DEFAULT_MONGODB_URI).strip() or DEFAULT_MONGODB_URI,
-        mongodb_db_name=os.getenv("MONGODB_DB_NAME", DEFAULT_MONGODB_DB_NAME).strip() or DEFAULT_MONGODB_DB_NAME,
+        firebase_credentials_path=_clean_env("FIREBASE_CREDENTIALS_PATH"),
+        firebase_project_id=_clean_env("FIREBASE_PROJECT_ID"),
+        allow_demo_auth=_clean_env("ALLOW_DEMO_AUTH", "false").lower() in ("1", "true", "yes"),
+        demo_auth_secret=demo_secret,
+        gemini_api_key=_clean_env("GEMINI_API_KEY"),
+        gemini_model=_clean_env("GEMINI_MODEL", "gemini-3.5-flash-lite") or "gemini-3.5-flash-lite",
+        openai_api_key=_clean_env("OPENAI_API_KEY"),
+        openai_model=_clean_env("OPENAI_MODEL", "gpt-4o-mini") or "gpt-4o-mini",
+        mongodb_uri=_clean_env("MONGODB_URI", DEFAULT_MONGODB_URI) or DEFAULT_MONGODB_URI,
+        mongodb_db_name=_clean_env("MONGODB_DB_NAME", DEFAULT_MONGODB_DB_NAME) or DEFAULT_MONGODB_DB_NAME,
         cors_origins=tuple(
             origin.strip()
-            for origin in os.getenv(
+            for origin in _clean_env(
                 "CORS_ORIGINS",
                 "http://localhost:5173,http://127.0.0.1:5173",
             ).split(",")
             if origin.strip()
         ),
+        resend_api_key=_clean_env("RESEND_API_KEY"),
+        resend_from_email=_clean_env("RESEND_FROM_EMAIL"),
+        resend_from_name=_clean_env("RESEND_FROM_NAME", "SimuLearn") or "SimuLearn",
+        otp_hash_secret=_clean_env("OTP_HASH_SECRET") or demo_secret,
     )

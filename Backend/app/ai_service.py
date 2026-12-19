@@ -77,7 +77,11 @@ async def _call_gemini(system_prompt: str, history: Sequence[dict], api_key: str
         },
     }
     async with httpx.AsyncClient(timeout=30.0) as client:
-        resp = await client.post(url, params={"key": api_key}, json=payload)
+        resp = await client.post(
+            url,
+            headers={"x-goog-api-key": api_key},
+            json=payload,
+        )
         resp.raise_for_status()
         data = resp.json()
 
@@ -241,8 +245,10 @@ async def generate_tutor_reply(history: Sequence[dict], user_profile: dict) -> t
                 settings.gemini_model,
             )
             return text, f"gemini:{settings.gemini_model}"
+        except httpx.HTTPStatusError as exc:
+            logger.warning("Gemini API returned HTTP %s", exc.response.status_code)
         except Exception as exc:
-            logger.exception("Gemini API failed: %s", exc)
+            logger.warning("Gemini API failed (%s)", type(exc).__name__)
 
     if settings.openai_api_key:
         try:
@@ -253,8 +259,10 @@ async def generate_tutor_reply(history: Sequence[dict], user_profile: dict) -> t
                 settings.openai_model,
             )
             return text, f"openai:{settings.openai_model}"
+        except httpx.HTTPStatusError as exc:
+            logger.warning("OpenAI API returned HTTP %s", exc.response.status_code)
         except Exception as exc:
-            logger.exception("OpenAI API failed: %s", exc)
+            logger.warning("OpenAI API failed (%s)", type(exc).__name__)
 
     logger.warning("All AI services failed. Using demo tutor.")
     return _build_demo_tutor_response(history, user_profile), "demo-tutor"
