@@ -1,0 +1,57 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap");
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+    background: #fafaf9;
+  }
+  h1, h2, h3, h4, .font-display {
+    font-family: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  }
+}
+
+.bg-grid-pattern {
+  background-image: radial-gradient(rgba(15, 118, 110, 0.13) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+.bg-grid-dark {
+  background-image:
+    linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.preserve-3d { transform-style: preserve-3d; }
+
+/* Buttons: soft transition + solid "extruded" 3D look on primary buttons */
+.btn-smooth {
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease, border-color 180ms ease;
+}
+.btn-smooth:hover:not(:disabled) { transform: translateY(-1px); }
+.btn-smooth.bg-teal-700 {
+  box-shadow: 0 4px 0 0 #0a4743, 0 12px 20px -8px rgba(15, 118, 110, 0.5);
+}
+.btn-smooth.bg-teal-700:hover:not(:disabled) {
+  box-shadow: 0 5px 0 0 #0a4743, 0 16px 24px -8px rgba(15, 118, 110, 0.55);
+}
+.btn-smooth.bg-teal-700:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 #0a4743;
+}
+
+/* Animated whiteboard stroke for the video-lesson mockup */
+@keyframes draw { 0% { stroke-dashoffset: 420; } 60%, 100% { stroke-dashoffset: 0; } }
+.draw { stroke-dasharray: 420; stroke-dashoffset: 420; animation: draw 4s ease-in-out infinite; }
+.draw-delay { animation-delay: 1.2s; }
+@keyframes scrub { 0% { width: 8%; } 100% { width: 92%; } }
+.scrub { animation: scrub 8s linear infinite; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(168, 162, 158, 0.5); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(120, 113, 108, 0.7); }

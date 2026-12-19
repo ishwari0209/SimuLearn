@@ -1,0 +1,41 @@
+import { useRef } from "react";
+import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+
+/** Wraps children in a perspective container that tilts toward the cursor. */
+export function Tilt3D({ children, max = 10, className = "" }) {
+  const ref = useRef(null);
+  const px = useMotionValue(0);
+  const py = useMotionValue(0);
+  const sx = useSpring(px, { stiffness: 140, damping: 18 });
+  const sy = useSpring(py, { stiffness: 140, damping: 18 });
+  const rotateY = useTransform(sx, [-0.5, 0.5], [-max, max]);
+  const rotateX = useTransform(sy, [-0.5, 0.5], [max, -max]);
+
+  const onMove = (e) => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return;
+    px.set((e.clientX - r.left) / r.width - 0.5);
+    py.set((e.clientY - r.top) / r.height - 0.5);
+  };
+  const onLeave = () => {
+    px.set(0);
+    py.set(0);
+  };
+
+  return (
+    <div
+      ref={ref}
+      onMouseMove={onMove}
+      onMouseLeave={onLeave}
+      className={className}
+      style={{ perspective: 1200 }}
+    >
+      <motion.div
+        style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
+        className="h-full w-full"
+      >
+        {children}
+      </motion.div>
+    </div>
+  );
+}

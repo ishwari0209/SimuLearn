@@ -1,0 +1,13 @@
+# Python / Backend
+Backend/.venv/
+Backend/__pycache__/
+Backend/**/__pycache__/
+Backend/.pytest_cache/
+Backend/.env
+Backend/firebase-service-account.json
+
+# Node / Frontend
+Frontend/node_modules/
+Frontend/dist/
+Frontend/.env
+Frontend/.env.local
